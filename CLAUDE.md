@@ -135,6 +135,7 @@ All user-facing text is **Dutch**. Keep sentences short and concrete. Form of ad
 - After each change, tell the owner exactly what to try and what she should see.
 - If a request conflicts with the design principles above, say so and suggest an alternative before building.
 - Keep this file up to date when decisions change.
+- Whenever a `.css` or `.js` file changes, raise the `?v=` number on the four file links in `index.html`. Without it, Safari can combine a new page with old saved program files (this caused blank buttons after step 4).
 
 ## Build order
 

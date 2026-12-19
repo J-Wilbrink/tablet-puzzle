@@ -7,7 +7,9 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="format-detection" content="telephone=no">
   <title>Puzzel voor Oma</title>
-  <link rel="stylesheet" href="css/style.css">
+  <!-- The ?v= number makes the iPad fetch fresh files after a change.
+       Raise it (in all four places) whenever a .css or .js file changes. -->
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
   <!-- Step 1 of choosing: which picture -->
@@ -75,8 +77,8 @@
     </div>
   </div>
 
-  <script src="js/text.js"></script>
-  <script src="js/puzzle.js"></script>
-  <script src="js/app.js"></script>
+  <script src="js/text.js?v=5"></script>
+  <script src="js/puzzle.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
 </body>
 </html>
