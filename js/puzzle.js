@@ -57,6 +57,7 @@ window.Puzzle = (function () {
   var active = false;
   var onDone = null;
   var onZoom = null;
+  var onChange = null;
   var hitCtx = document.createElement('canvas').getContext('2d');
 
   // ---------- Grid ----------
@@ -631,6 +632,11 @@ window.Puzzle = (function () {
   }
 
   function endDrag() {
+    dropPiece();
+    notifyChange();
+  }
+
+  function dropPiece() {
     var p = drag.piece;
     drag = null;
     p.el.classList.remove('dragging');
@@ -686,6 +692,61 @@ window.Puzzle = (function () {
     if (pieces.every(function (q) { return q.placed; })) {
       setTimeout(function () { if (active && onDone) onDone(); }, 700);
     }
+  }
+
+  // ---------- Saving and restoring ----------
+
+  // Everything needed to put the puzzle back exactly as it is: the grid, the
+  // shapes, and where each piece is. Pieces are listed row by row.
+  function getState() {
+    if (!pieces.length) return null;
+    return {
+      cols: cols,
+      rows: rows,
+      hEdges: hEdges,
+      vEdges: vEdges,
+      pieces: pieces.map(function (p) {
+        if (p.placed) return ['placed'];
+        if (p.where === 'board') return ['board', round3(p.bx), round3(p.by)];
+        return ['tray'];
+      }),
+      tray: trayOrder.map(function (p) { return pieces.indexOf(p); }),
+      complete: pieces.every(function (p) { return p.placed; }),
+    };
+  }
+
+  function round3(v) { return Math.round(v * 1000) / 1000; }
+
+  // Put the pieces back as saved. Returns false if the save doesn't fit this
+  // picture (then the puzzle starts fresh).
+  function restoreState(st) {
+    if (!st || st.cols !== cols || st.rows !== rows || !st.pieces ||
+        st.pieces.length !== pieces.length) return false;
+    hEdges = st.hEdges;
+    vEdges = st.vEdges;
+    trayOrder = [];
+    topZ = 10;
+    var inTray = {};
+    pieces.forEach(function (p, i) {
+      var s = st.pieces[i];
+      p.placed = s[0] === 'placed';
+      if (s[0] === 'tray') { inTray[i] = true; return; }
+      p.where = 'board';
+      p.bx = s[1] || 0;
+      p.by = s[2] || 0;
+      layerEl.appendChild(p.el);
+      p.el.style.zIndex = p.placed ? 1 : ++topZ;
+    });
+    // Tray pieces in their saved order, then any the save missed.
+    (st.tray || []).forEach(function (i) {
+      if (inTray[i]) { putInTray(pieces[i], trayOrder.length); delete inTray[i]; }
+    });
+    Object.keys(inTray).forEach(function (i) { putInTray(pieces[i], trayOrder.length); });
+    return true;
+  }
+
+  function notifyChange() {
+    if (active && onChange) onChange(getState());
   }
 
   // ---------- Hint ----------
@@ -813,10 +874,13 @@ window.Puzzle = (function () {
   // Start a puzzle: opts.image (address of the picture), opts.pieces (about
   // how many pieces), opts.onDone (called when the last piece is placed),
   // opts.onZoom (called with { canZoomIn, canZoomOut } when that may change),
-  // opts.ghost (true: a faint version of the picture on the board as a guide).
+  // opts.ghost (true: a faint version of the picture on the board as a guide),
+  // opts.saved (a getState() result to continue from), opts.onChange (called
+  // with getState() whenever a piece is put down, to save it).
   function start(opts) {
     stop();
     active = true;
+    onChange = opts.onChange;
     ghostEl.hidden = !opts.ghost;
     if (opts.ghost) ghostEl.src = opts.image;
     else ghostEl.removeAttribute('src');
@@ -833,13 +897,18 @@ window.Puzzle = (function () {
       rows = grid.rows;
       ratio = (img.naturalHeight / rows) / (img.naturalWidth / cols);
       loadingEl.hidden = true;
-      makeEdges();
       createPieces();
-      shuffle();
+      if (!restoreState(opts.saved)) {
+        makeEdges();
+        shuffle();
+      }
+      trayEl.scrollTop = 0;
+      trayEl.scrollLeft = 0;
       zoom = 1;
       L = null;
       drawn = { size: 0, res: 0, pad: 0 };
       applyLayout();
+      notifyChange();
     };
     picture.onerror = function () {
       loadingEl.textContent = T.loadError;
@@ -869,6 +938,7 @@ window.Puzzle = (function () {
     shuffle();
     drawn = { size: 0, res: 0, pad: 0 };
     redrawAll();
+    notifyChange();
   }
 
   return {
@@ -876,6 +946,7 @@ window.Puzzle = (function () {
     stop: stop,
     restart: restart,
     hint: hint,
+    getState: getState,
     zoomIn: function () { zoomBy(CONFIG.zoomStep); },
     zoomOut: function () { zoomBy(1 / CONFIG.zoomStep); },
     bestGrid: bestGrid,

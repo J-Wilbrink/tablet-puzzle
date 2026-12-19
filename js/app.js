@@ -12,6 +12,10 @@
   var T = window.TEXT;
   var $ = function (id) { return document.getElementById(id); };
 
+  // What is kept on the iPad between visits.
+  var SAVE_KEY = 'puzzel-voor-oma:progress'; // the puzzle in progress
+  var DONE_KEY = 'puzzel-voor-oma:done'; // ids of finished pictures, oldest first
+
   var library = null;
   var currentCategory = null;
   var chosenImage = null;
@@ -24,14 +28,74 @@
     screens.forEach(function (s) { $(s).hidden = s !== id; });
   }
 
+  // ---------- Saved progress ----------
+
+  function load(key, fallback) {
+    try {
+      var v = JSON.parse(localStorage.getItem(key));
+      return v == null ? fallback : v;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function store(key, value) {
+    try {
+      if (value == null) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(value));
+    } catch (e) { /* storage full or unavailable: keep puzzling anyway */ }
+  }
+
+  function imageById(id) {
+    return library.images.find(function (img) { return img.id === id; }) || null;
+  }
+
+  // The puzzle in progress, if its picture is still in the library.
+  function savedPuzzle() {
+    var saved = load(SAVE_KEY, null);
+    return saved && saved.state && imageById(saved.image) ? saved : null;
+  }
+
+  // Called by the puzzle whenever a piece is put down.
+  function saveProgress(state) {
+    if (!state || !chosenImage) return;
+    if (state.complete) {
+      markDone(chosenImage.id);
+      store(SAVE_KEY, null);
+      return;
+    }
+    store(SAVE_KEY, { image: chosenImage.id, pieces: chosenPieces, state: state });
+  }
+
+  function markDone(id) {
+    var done = load(DONE_KEY, []).filter(function (d) { return d !== id; });
+    done.push(id); // most recently finished goes last
+    store(DONE_KEY, done);
+  }
+
   // ---------- Choose a picture ----------
 
   function showChooser() {
     Puzzle.stop();
+    renderResume();
     renderCategories();
     renderGrid();
     show('screen-choose');
   }
+
+  // "Verder puzzelen" with a small picture of the puzzle in progress.
+  function renderResume() {
+    var saved = savedPuzzle();
+    $('resume').hidden = !saved;
+    if (saved) $('resume-thumb').src = imageById(saved.image).thumb;
+  }
+
+  $('resume').addEventListener('click', function () {
+    var saved = savedPuzzle();
+    if (!saved) return;
+    chosenImage = imageById(saved.image);
+    startPuzzle(saved.pieces, saved.state);
+  });
 
   function renderCategories() {
     var nav = $('categories');
@@ -57,8 +121,13 @@
   function renderGrid() {
     var grid = $('grid');
     grid.textContent = '';
-    library.images.forEach(function (img) {
-      if (img.category !== currentCategory) return;
+    // Finished pictures move to the back, the most recently finished last.
+    var done = load(DONE_KEY, []);
+    var list = library.images.filter(function (img) { return img.category === currentCategory; });
+    var fresh = list.filter(function (img) { return done.indexOf(img.id) < 0; });
+    var finished = list.filter(function (img) { return done.indexOf(img.id) >= 0; });
+    finished.sort(function (a, b) { return done.indexOf(a.id) - done.indexOf(b.id); });
+    fresh.concat(finished).forEach(function (img) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'tile';
@@ -70,6 +139,12 @@
       label.textContent = img.title;
       b.appendChild(pic);
       b.appendChild(label);
+      if (done.indexOf(img.id) >= 0) {
+        var ribbon = document.createElement('span');
+        ribbon.className = 'ribbon';
+        ribbon.textContent = T.doneRibbon;
+        b.appendChild(ribbon);
+      }
       b.addEventListener('click', function () { showPieces(img); });
       grid.appendChild(b);
     });
@@ -93,7 +168,7 @@
       label.textContent = T.pieces(n);
       b.appendChild(canvas);
       b.appendChild(label);
-      b.addEventListener('click', function () { startPuzzle(n); });
+      b.addEventListener('click', function () { chooseNew(n); });
       box.appendChild(b);
 
       var draw = function () { drawGridPreview(canvas, thumb, n); };
@@ -136,15 +211,32 @@
 
   // ---------- Puzzle ----------
 
-  function startPuzzle(n) {
+  var chosenPieces = 0;
+
+  // A new puzzle replaces the one in progress, so ask first.
+  function chooseNew(n) {
+    if (savedPuzzle()) {
+      confirmDialog(T.newPuzzleConfirm, function () {
+        store(SAVE_KEY, null);
+        startPuzzle(n);
+      });
+    } else {
+      startPuzzle(n);
+    }
+  }
+
+  function startPuzzle(n, saved) {
     closePhoto();
+    chosenPieces = n;
     show('screen-puzzle');
     Puzzle.start({
       image: chosenImage.file,
       pieces: n,
+      saved: saved,
       ghost: n <= GHOST_UP_TO,
       onDone: showDone,
       onZoom: updateZoomButtons,
+      onChange: saveProgress,
     });
   }
 
@@ -199,9 +291,8 @@
     showChooser();
   });
 
-  $('stop').addEventListener('click', function () {
-    confirmDialog(T.stopConfirm, showChooser);
-  });
+  // Progress is saved after every piece, so going back needs no question.
+  $('stop').addEventListener('click', showChooser);
 
   $('pieces-back').addEventListener('click', showChooser);
 
@@ -240,6 +331,9 @@
   }, { passive: false });
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   document.addEventListener('dblclick', function (e) { e.preventDefault(); });
+  // No drag-and-drop of pictures, and no text selection.
+  document.addEventListener('dragstart', function (e) { e.preventDefault(); });
+  document.addEventListener('selectstart', function (e) { e.preventDefault(); });
 
   // ---------- Start ----------
 
@@ -247,6 +341,7 @@
     $('choose-title').textContent = T.chooseTitle;
     $('pieces-title').textContent = T.piecesTitle;
     $('pieces-back').textContent = T.back;
+    $('resume-label').textContent = T.resume;
     $('stop').textContent = T.stop;
     $('zoom-in').textContent = T.zoomIn;
     $('zoom-out').textContent = T.zoomOut;

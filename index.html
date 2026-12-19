@@ -9,13 +9,17 @@
   <title>Puzzel voor Oma</title>
   <!-- The ?v= number makes the iPad fetch fresh files after a change.
        Raise it (in all four places) whenever a .css or .js file changes. -->
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
   <!-- Step 1 of choosing: which picture -->
   <section id="screen-choose" class="screen" hidden>
     <header class="bar">
       <h1 id="choose-title"></h1>
+      <button id="resume" class="button primary resume" type="button" hidden>
+        <img id="resume-thumb" alt="" draggable="false">
+        <span id="resume-label"></span>
+      </button>
     </header>
     <nav id="categories" class="categories"></nav>
     <div id="grid" class="grid scroll"></div>
@@ -77,8 +81,8 @@
     </div>
   </div>
 
-  <script src="js/text.js?v=5"></script>
-  <script src="js/puzzle.js?v=5"></script>
-  <script src="js/app.js?v=5"></script>
+  <script src="js/text.js?v=6"></script>
+  <script src="js/puzzle.js?v=6"></script>
+  <script src="js/app.js?v=6"></script>
 </body>
 </html>

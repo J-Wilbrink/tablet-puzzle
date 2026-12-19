@@ -5,12 +5,15 @@ window.TEXT = {
   piecesTitle: 'Hoeveel stukjes?',
   pieces: function (n) { return n + ' stukjes'; },
   back: 'Terug',
+  resume: 'Verder puzzelen',
+  doneRibbon: 'Gedaan ✓',
+  newPuzzleConfirm: 'Je bent nog met een andere puzzel bezig. Die ben je kwijt als je een nieuwe begint. Nieuwe puzzel beginnen?',
 
   // Puzzling
   loading: 'Even geduld…',
   loadError: 'Het plaatje kon niet worden geladen.',
   libraryError: 'De plaatjes konden niet worden geladen.',
-  stop: 'Stoppen',
+  stop: 'Terug naar plaatjes',
   zoomIn: '+ Groter',
   zoomOut: '− Kleiner',
   photo: 'Bekijk foto',
@@ -18,8 +21,6 @@ window.TEXT = {
   hint: 'Hint',
   restart: 'Opnieuw beginnen',
   restartConfirm: 'Weet je zeker dat je opnieuw wilt beginnen?',
-  // Until progress is saved automatically (build step 5):
-  stopConfirm: 'Wil je stoppen? Deze puzzel wordt nog niet bewaard.',
 
   // Finished
   done: 'Goed gedaan!',
