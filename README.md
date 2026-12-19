@@ -19,12 +19,14 @@ enough.
 For testing a bigger puzzle, add `?stukjes=48` (or another number up to 150) to
 the web address.
 
-## The picture
+## Pictures
 
-The current picture (`images/nederland/tulpenveld-molen.jpg`, a tulip field with
-a windmill) is a placeholder drawn for this project, so there are no licence
-issues. The script that drew it is `tools/teken-tulpenveld.py`. Real photos and a
-way to add them come in step 3.
+The pictures and their sources are listed in `images/library.json`. To add new
+pictures, see `images/UPLOADEN.md`. In short: upload them on GitHub into the
+right folder, then let `tools/add_images.py` process them.
+
+The tulip-field picture in `images/nederland/` is a placeholder drawn for this
+project (see `tools/teken-tulpenveld.py`).
 
 ## Files
 
@@ -32,4 +34,5 @@ way to add them come in step 3.
 - `css/style.css`: how it looks
 - `js/text.js`: every Dutch sentence the player sees, in one place
 - `js/puzzle.js`: the puzzle itself
-- `images/`: the pictures
+- `images/`: the pictures, plus `library.json` listing them
+- `tools/add_images.py`: prepares new pictures and adds them to the list

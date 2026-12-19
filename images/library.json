@@ -1,0 +1,260 @@
+{
+  "categories": [
+    {
+      "id": "natuur",
+      "name": "Natuur"
+    },
+    {
+      "id": "dieren",
+      "name": "Dieren"
+    },
+    {
+      "id": "dingen",
+      "name": "Alledaagse dingen"
+    }
+  ],
+  "images": [
+    {
+      "id": "anneef-autumn-10596568",
+      "title": "Mist boven het meer",
+      "category": "natuur",
+      "file": "images/natuur/anneef-autumn-10596568.jpg",
+      "thumb": "images/natuur/thumbs/anneef-autumn-10596568.jpg",
+      "width": 1280,
+      "height": 1920,
+      "source": "Pixabay #10596568 (anneef-autumn-10596568_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "dominikrh-poppy-10315409",
+      "title": "Klaprozen",
+      "category": "natuur",
+      "file": "images/natuur/dominikrh-poppy-10315409.jpg",
+      "thumb": "images/natuur/thumbs/dominikrh-poppy-10315409.jpg",
+      "width": 1920,
+      "height": 1280,
+      "source": "Pixabay #10315409 (dominikrh-poppy-10315409_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "fietzfotos-autumn-10545288",
+      "title": "Herfst aan het meer",
+      "category": "natuur",
+      "file": "images/natuur/fietzfotos-autumn-10545288.jpg",
+      "thumb": "images/natuur/thumbs/fietzfotos-autumn-10545288.jpg",
+      "width": 1920,
+      "height": 1280,
+      "source": "Pixabay #10545288 (fietzfotos-autumn-10545288_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "jwvein-autumn-10513262",
+      "title": "Herfstweg",
+      "category": "natuur",
+      "file": "images/natuur/jwvein-autumn-10513262.jpg",
+      "thumb": "images/natuur/thumbs/jwvein-autumn-10513262.jpg",
+      "width": 1920,
+      "height": 1280,
+      "source": "Pixabay #10513262 (jwvein-autumn-10513262_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "mrgajowy3-sunflower-10603217",
+      "title": "Zonnebloemen",
+      "category": "natuur",
+      "file": "images/natuur/mrgajowy3-sunflower-10603217.jpg",
+      "thumb": "images/natuur/thumbs/mrgajowy3-sunflower-10603217.jpg",
+      "width": 1440,
+      "height": 1920,
+      "source": "Pixabay #10603217 (mrgajowy3-sunflower-10603217_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "suju-foto-autumn-10490986",
+      "title": "Rood bootje",
+      "category": "natuur",
+      "file": "images/natuur/suju-foto-autumn-10490986.jpg",
+      "thumb": "images/natuur/thumbs/suju-foto-autumn-10490986.jpg",
+      "width": 1920,
+      "height": 1281,
+      "source": "Pixabay #10490986 (suju-foto-autumn-10490986_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "suju-foto-waterfall-10541974",
+      "title": "Waterval",
+      "category": "natuur",
+      "file": "images/natuur/suju-foto-waterfall-10541974.jpg",
+      "thumb": "images/natuur/thumbs/suju-foto-waterfall-10541974.jpg",
+      "width": 1920,
+      "height": 1281,
+      "source": "Pixabay #10541974 (suju-foto-waterfall-10541974_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "treptoweralex-antelope-canyon-9889580",
+      "title": "Rode rotsen",
+      "category": "natuur",
+      "file": "images/natuur/treptoweralex-antelope-canyon-9889580.jpg",
+      "thumb": "images/natuur/thumbs/treptoweralex-antelope-canyon-9889580.jpg",
+      "width": 1920,
+      "height": 1280,
+      "source": "Pixabay #9889580 (treptoweralex-antelope-canyon-9889580_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "wolfgang-hasselmann-forest-10458298",
+      "title": "Bospad in de herfst",
+      "category": "natuur",
+      "file": "images/natuur/wolfgang-hasselmann-forest-10458298.jpg",
+      "thumb": "images/natuur/thumbs/wolfgang-hasselmann-forest-10458298.jpg",
+      "width": 1280,
+      "height": 1920,
+      "source": "Pixabay #10458298 (wolfgang_hasselmann-forest-10458298_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "yaomuyu-boardwalk-10501283",
+      "title": "Pad naar de bergen",
+      "category": "natuur",
+      "file": "images/natuur/yaomuyu-boardwalk-10501283.jpg",
+      "thumb": "images/natuur/thumbs/yaomuyu-boardwalk-10501283.jpg",
+      "width": 1280,
+      "height": 1920,
+      "source": "Pixabay #10501283 (yaomuyu-boardwalk-10501283_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "carla-manneh-tiger-10327175",
+      "title": "Tijger in het water",
+      "category": "dieren",
+      "file": "images/dieren/carla-manneh-tiger-10327175.jpg",
+      "thumb": "images/dieren/thumbs/carla-manneh-tiger-10327175.jpg",
+      "width": 1280,
+      "height": 1920,
+      "source": "Pixabay #10327175 (carla_manneh-tiger-10327175_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "hansbenn-cattle-10595158",
+      "title": "Kalf in de sneeuw",
+      "category": "dieren",
+      "file": "images/dieren/hansbenn-cattle-10595158.jpg",
+      "thumb": "images/dieren/thumbs/hansbenn-cattle-10595158.jpg",
+      "width": 1536,
+      "height": 1920,
+      "source": "Pixabay #10595158 (hansbenn-cattle-10595158_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "miezekieze-lion-9490418",
+      "title": "Leeuw",
+      "category": "dieren",
+      "file": "images/dieren/miezekieze-lion-9490418.jpg",
+      "thumb": "images/dieren/thumbs/miezekieze-lion-9490418.jpg",
+      "width": 1920,
+      "height": 1280,
+      "source": "Pixabay #9490418 (miezekieze-lion-9490418_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "studiofriluma-red-deer-10500437",
+      "title": "Edelhert",
+      "category": "dieren",
+      "file": "images/dieren/studiofriluma-red-deer-10500437.jpg",
+      "thumb": "images/dieren/thumbs/studiofriluma-red-deer-10500437.jpg",
+      "width": 1280,
+      "height": 1920,
+      "source": "Pixabay #10500437 (studiofriluma-red-deer-10500437_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "suju-foto-dog-10361846",
+      "title": "Hond in het gras",
+      "category": "dieren",
+      "file": "images/dieren/suju-foto-dog-10361846.jpg",
+      "thumb": "images/dieren/thumbs/suju-foto-dog-10361846.jpg",
+      "width": 1920,
+      "height": 1281,
+      "source": "Pixabay #10361846 (suju-foto-dog-10361846_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "whitetopaz-cat-10267870",
+      "title": "Kat op het dak",
+      "category": "dieren",
+      "file": "images/dieren/whitetopaz-cat-10267870.jpg",
+      "thumb": "images/dieren/thumbs/whitetopaz-cat-10267870.jpg",
+      "width": 1358,
+      "height": 1920,
+      "source": "Pixabay #10267870 (whitetopaz-cat-10267870_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "xiserge-moose-9717082",
+      "title": "Eland in het veld",
+      "category": "dieren",
+      "file": "images/dieren/xiserge-moose-9717082.jpg",
+      "thumb": "images/dieren/thumbs/xiserge-moose-9717082.jpg",
+      "width": 1920,
+      "height": 1280,
+      "source": "Pixabay #9717082 (xiserge-moose-9717082_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "betidraws-winter-10552471",
+      "title": "Roodborstje in de sneeuw",
+      "category": "dingen",
+      "file": "images/dingen/betidraws-winter-10552471.jpg",
+      "thumb": "images/dingen/thumbs/betidraws-winter-10552471.jpg",
+      "width": 1280,
+      "height": 1920,
+      "source": "Pixabay #10552471 (betidraws-winter-10552471_1920.png)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "tebas-coastal-city-10574568",
+      "title": "Stad aan zee",
+      "category": "dingen",
+      "file": "images/dingen/tebas-coastal-city-10574568.jpg",
+      "thumb": "images/dingen/thumbs/tebas-coastal-city-10574568.jpg",
+      "width": 1920,
+      "height": 1920,
+      "source": "Pixabay #10574568 (tebas-coastal-city-10574568_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "whitetopaz-mother-10594908",
+      "title": "Moeder en kind",
+      "category": "dingen",
+      "file": "images/dingen/whitetopaz-mother-10594908.jpg",
+      "thumb": "images/dingen/thumbs/whitetopaz-mother-10594908.jpg",
+      "width": 1358,
+      "height": 1920,
+      "source": "Pixabay #10594908 (whitetopaz-mother-10594908_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "whitetopaz-swimming-10356311",
+      "title": "Zwemmen",
+      "category": "dingen",
+      "file": "images/dingen/whitetopaz-swimming-10356311.jpg",
+      "thumb": "images/dingen/thumbs/whitetopaz-swimming-10356311.jpg",
+      "width": 1280,
+      "height": 1920,
+      "source": "Pixabay #10356311 (whitetopaz-swimming-10356311_1920.jpg)",
+      "license": "Pixabay Content License"
+    },
+    {
+      "id": "ylanite-nietjuhart-bear-10599901",
+      "title": "Meisje en beer",
+      "category": "dingen",
+      "file": "images/dingen/ylanite-nietjuhart-bear-10599901.jpg",
+      "thumb": "images/dingen/thumbs/ylanite-nietjuhart-bear-10599901.jpg",
+      "width": 1920,
+      "height": 1630,
+      "source": "Pixabay #10599901 (ylanite_nietjuhart-bear-10599901_1920.jpg)",
+      "license": "Pixabay Content License"
+    }
+  ]
+}

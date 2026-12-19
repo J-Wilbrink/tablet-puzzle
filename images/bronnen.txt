@@ -1,2 +1,0 @@
-# One line per picture: file | title (Dutch) | source | licence
-nederland/tulpenveld-molen.jpg | Tulpenveld met molen | Drawn for this project (placeholder) | Free to use
