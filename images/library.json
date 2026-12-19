@@ -9,8 +9,8 @@
       "name": "Dieren"
     },
     {
-      "id": "dingen",
-      "name": "Alledaagse dingen"
+      "id": "tekeningen",
+      "name": "Tekeningen"
     }
   ],
   "images": [
@@ -204,9 +204,9 @@
     {
       "id": "betidraws-winter-10552471",
       "title": "Roodborstje in de sneeuw",
-      "category": "dingen",
-      "file": "images/dingen/betidraws-winter-10552471.jpg",
-      "thumb": "images/dingen/thumbs/betidraws-winter-10552471.jpg",
+      "category": "tekeningen",
+      "file": "images/tekeningen/betidraws-winter-10552471.jpg",
+      "thumb": "images/tekeningen/thumbs/betidraws-winter-10552471.jpg",
       "width": 1280,
       "height": 1920,
       "source": "Pixabay #10552471 (betidraws-winter-10552471_1920.png)",
@@ -215,9 +215,9 @@
     {
       "id": "tebas-coastal-city-10574568",
       "title": "Stad aan zee",
-      "category": "dingen",
-      "file": "images/dingen/tebas-coastal-city-10574568.jpg",
-      "thumb": "images/dingen/thumbs/tebas-coastal-city-10574568.jpg",
+      "category": "tekeningen",
+      "file": "images/tekeningen/tebas-coastal-city-10574568.jpg",
+      "thumb": "images/tekeningen/thumbs/tebas-coastal-city-10574568.jpg",
       "width": 1920,
       "height": 1920,
       "source": "Pixabay #10574568 (tebas-coastal-city-10574568_1920.jpg)",
@@ -226,9 +226,9 @@
     {
       "id": "whitetopaz-mother-10594908",
       "title": "Moeder en kind",
-      "category": "dingen",
-      "file": "images/dingen/whitetopaz-mother-10594908.jpg",
-      "thumb": "images/dingen/thumbs/whitetopaz-mother-10594908.jpg",
+      "category": "tekeningen",
+      "file": "images/tekeningen/whitetopaz-mother-10594908.jpg",
+      "thumb": "images/tekeningen/thumbs/whitetopaz-mother-10594908.jpg",
       "width": 1358,
       "height": 1920,
       "source": "Pixabay #10594908 (whitetopaz-mother-10594908_1920.jpg)",
@@ -237,9 +237,9 @@
     {
       "id": "whitetopaz-swimming-10356311",
       "title": "Zwemmen",
-      "category": "dingen",
-      "file": "images/dingen/whitetopaz-swimming-10356311.jpg",
-      "thumb": "images/dingen/thumbs/whitetopaz-swimming-10356311.jpg",
+      "category": "tekeningen",
+      "file": "images/tekeningen/whitetopaz-swimming-10356311.jpg",
+      "thumb": "images/tekeningen/thumbs/whitetopaz-swimming-10356311.jpg",
       "width": 1280,
       "height": 1920,
       "source": "Pixabay #10356311 (whitetopaz-swimming-10356311_1920.jpg)",
@@ -248,9 +248,9 @@
     {
       "id": "ylanite-nietjuhart-bear-10599901",
       "title": "Meisje en beer",
-      "category": "dingen",
-      "file": "images/dingen/ylanite-nietjuhart-bear-10599901.jpg",
-      "thumb": "images/dingen/thumbs/ylanite-nietjuhart-bear-10599901.jpg",
+      "category": "tekeningen",
+      "file": "images/tekeningen/ylanite-nietjuhart-bear-10599901.jpg",
+      "thumb": "images/tekeningen/thumbs/ylanite-nietjuhart-bear-10599901.jpg",
       "width": 1920,
       "height": 1630,
       "source": "Pixabay #10599901 (ylanite_nietjuhart-bear-10599901_1920.jpg)",
