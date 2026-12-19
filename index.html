@@ -31,12 +31,14 @@
   <!-- Puzzling -->
   <section id="screen-puzzle" class="screen" hidden>
     <main id="play" aria-label="Puzzel">
-      <div id="board"></div>
+      <div id="view"><div id="layer"><div id="board"></div></div></div>
       <div id="tray" class="scroll"><div id="tray-content"></div></div>
       <p id="loading" class="message" hidden></p>
     </main>
     <header id="puzzle-bar" class="bar puzzle-bar">
-      <button id="stop" class="button" type="button"></button>
+      <button id="zoom-out" class="button zoom" type="button"></button>
+      <button id="zoom-in" class="button zoom" type="button"></button>
+      <button id="stop" class="button stop" type="button"></button>
     </header>
   </section>
 

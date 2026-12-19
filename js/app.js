@@ -136,8 +136,16 @@
 
   function startPuzzle(n) {
     show('screen-puzzle');
-    Puzzle.start({ image: chosenImage.file, pieces: n, onDone: showDone });
+    Puzzle.start({ image: chosenImage.file, pieces: n, onDone: showDone, onZoom: updateZoomButtons });
   }
+
+  function updateZoomButtons(state) {
+    $('zoom-in').disabled = !state.canZoomIn;
+    $('zoom-out').disabled = !state.canZoomOut;
+  }
+
+  $('zoom-in').addEventListener('click', function () { Puzzle.zoomIn(); });
+  $('zoom-out').addEventListener('click', function () { Puzzle.zoomOut(); });
 
   function showDone() {
     $('done').hidden = false;
@@ -197,6 +205,8 @@
     $('pieces-title').textContent = T.piecesTitle;
     $('pieces-back').textContent = T.back;
     $('stop').textContent = T.stop;
+    $('zoom-in').textContent = T.zoomIn;
+    $('zoom-out').textContent = T.zoomOut;
     $('done-title').textContent = T.done;
     $('done-next').textContent = T.nextPuzzle;
     $('confirm-yes').textContent = T.yes;

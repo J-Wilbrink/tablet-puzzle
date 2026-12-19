@@ -16,6 +16,11 @@ and how many pieces, then puzzle. The loose pieces sit in a tray beside the boar
 and drag a piece towards the board to pick it up. It clicks into place when
 it's close enough.
 
+The tray stays the same modest size however many pieces there are, so the
+board stays big. Use "+ Groter" and "− Kleiner" (or pinch the board with two
+fingers) to zoom in on the board. When zoomed in, drag an empty part of the
+board with one finger to move around.
+
 ## Pictures
 
 The pictures and their sources are listed in `images/library.json`. To add new

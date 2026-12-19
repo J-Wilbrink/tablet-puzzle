@@ -1,5 +1,10 @@
-// Puzzel voor Oma — the puzzle itself: jigsaw pieces, tray, drag and snap.
-// The screens around it (choosing a picture etc.) live in app.js.
+// Puzzel voor Oma — the puzzle itself: jigsaw pieces, tray, drag and snap,
+// zoom. The screens around it (choosing a picture etc.) live in app.js.
+//
+// The screen is split into a "view" on the board (which can be zoomed and
+// moved) and a tray of fixed size. Every piece is one canvas, drawn once at a
+// good resolution and shown at the right size with a CSS scale: one size in
+// the tray, board size on the board and while dragging.
 window.Puzzle = (function () {
   'use strict';
 
@@ -7,18 +12,26 @@ window.Puzzle = (function () {
     // A piece snaps when dropped within this fraction of a piece size from its spot.
     snapTolerance: 0.4,
     margin: 16, // space around everything, in CSS pixels
-    gap: 20, // space between the board and the tray
+    gap: 16, // space between the board view and the tray
     tab: 0.25, // how far a tab sticks out, relative to the piece's shorter side
-    // Tray: up to this many columns (landscape) or rows (portrait), as long
-    // as the pieces stay at least this big compared with a one-column tray.
-    maxTrayLanes: 8,
-    trayKeepSize: 0.85,
-    dragStart: 10, // pixels of movement before a drag starts
-    holdToDrag: 300, // ms: holding a piece still this long lets it move any way
+    // Tray thickness: a share of the screen, within limits (CSS pixels).
+    traySide: { share: 0.24, min: 180, max: 300 }, // landscape: width
+    trayBelow: { share: 0.2, min: 170, max: 270 }, // portrait: height
+    twoLanesFrom: 25, // from this many pieces the tray holds two lanes
+    // Zoom stops when a piece is this share of the view's shorter side.
+    maxPieceShare: 1 / 3,
+    maxZoom: 4,
+    zoomStep: 1.5,
+    // At most this many canvas pixels for all pieces together (iPad memory).
+    pixelBudget: 40e6,
+    dragStart: 10, // pixels of movement before a drag starts in the tray
+    holdToDrag: 300, // ms: holding a tray piece still this long lets it move any way
   };
 
   var T = window.TEXT;
   var play = document.getElementById('play');
+  var viewEl = document.getElementById('view');
+  var layerEl = document.getElementById('layer');
   var boardEl = document.getElementById('board');
   var trayEl = document.getElementById('tray');
   var trayContent = document.getElementById('tray-content');
@@ -28,14 +41,20 @@ window.Puzzle = (function () {
   var img = null;
   var cols = 0;
   var rows = 0;
+  var ratio = 1; // piece height / width
   var pieces = [];
-  var trayOrder = []; // pieces currently in the tray, in display order
+  var trayOrder = []; // pieces in the tray, in display order
   var hEdges = []; // hEdges[r][c]: edge above row r; +1 = tab points down
   var vEdges = []; // vEdges[r][c]: edge left of column c; +1 = tab points right
-  var layout = null; // pixel sizes, recomputed on every resize
+  var L = null; // layout: sizes and positions, recomputed on resize
+  var zoom = 1;
+  var panX = 0; // where the board's top-left corner is, inside the view
+  var panY = 0;
+  var drawn = { size: 0, res: 0, pad: 0 }; // size the canvases are drawn at
   var topZ = 10;
   var active = false;
   var onDone = null;
+  var onZoom = null;
   var hitCtx = document.createElement('canvas').getContext('2d');
 
   // ---------- Grid ----------
@@ -94,7 +113,7 @@ window.Puzzle = (function () {
     [0.58, 0.02, 0.75, 0, 1, 0],
   ];
 
-  // Path of one piece, with the cell's top-left corner at (ox, oy).
+  // Path of one piece of size w x h, with the cell's top-left corner at (ox, oy).
   function piecePath(p, w, h, ox, oy) {
     var path = new Path2D();
     var tab = CONFIG.tab * Math.min(w, h);
@@ -128,9 +147,15 @@ window.Puzzle = (function () {
     return path;
   }
 
+  // Room around a piece of width w for its tabs (and a little extra).
+  function padFor(w) {
+    return Math.ceil(CONFIG.tab * Math.min(w, w * ratio)) + 2;
+  }
+
   // ---------- Layout ----------
 
-  // Landscape: board left, tray right. Portrait: board on top, tray below.
+  function clamp(v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
+
   function computeLayout() {
     var rect = play.getBoundingClientRect();
     var style = getComputedStyle(play);
@@ -138,78 +163,62 @@ window.Puzzle = (function () {
     var padR = parseFloat(style.paddingRight) || 0;
     var padT = Math.max(parseFloat(style.paddingTop) || 0, barEl.getBoundingClientRect().bottom);
     var padB = parseFloat(style.paddingBottom) || 0;
-    var m = CONFIG.margin;
-    var g = CONFIG.gap;
-    var areaX = padL + m;
-    var areaY = padT + m;
+    var m = CONFIG.margin, g = CONFIG.gap;
+    var X0 = padL + m, Y0 = padT;
     var W = rect.width - padL - padR - 2 * m;
-    var H = rect.height - padT - padB - 2 * m;
+    var H = rect.height - padT - padB - m;
     var side = W > H;
-
-    var ratio = (img.naturalHeight / rows) / (img.naturalWidth / cols); // h / w
-    var tabF = CONFIG.tab * Math.min(1, ratio); // tab size relative to w
-    var cellWF = 1 + 2 * tabF + 0.1; // tray cell size relative to w
-    var cellHF = ratio + 2 * tabF + 0.1;
-
-    function widthFor(lanes) {
-      if (side) return Math.min((W - g) / (cols + lanes * cellWF), H / (rows * ratio));
-      return Math.min(W / cols, (H - g) / (rows * ratio + lanes * cellHF));
-    }
-
-    var lanes = 1;
-    var w1 = widthFor(1);
-    // More lanes means less scrolling, but stop once every piece fits.
-    var maxLanes = Math.min(CONFIG.maxTrayLanes, pieces.length);
-    for (var k = 2; k <= maxLanes; k++) {
-      if (widthFor(k) >= CONFIG.trayKeepSize * w1) lanes = k;
-    }
-
-    var w = Math.floor(widthFor(lanes));
-    var h = Math.floor(w * ratio);
-    var tab = Math.ceil(tabF * w);
-    var boardW = w * cols, boardH = h * rows;
-    var cellW = Math.round(cellWF * w), cellH = Math.round(cellHF * w);
-    var L = {
-      w: w, h: h, tab: tab, pad: tab + 2,
-      side: side, lanes: lanes, cellW: cellW, cellH: cellH,
-      boardW: boardW, boardH: boardH,
-      minX: padL, minY: padT,
-      maxX: rect.width - padR, maxY: rect.height - padB,
-    };
+    var lanes = pieces.length >= CONFIG.twoLanesFrom ? 2 : 1;
+    var tabF = CONFIG.tab * Math.min(1, ratio); // tab size relative to width
+    var out = { side: side, lanes: lanes };
 
     if (side) {
-      var trayW = lanes * cellW;
-      var totalW = boardW + g + trayW;
-      L.boardX = Math.round(areaX + (W - totalW) / 2);
-      L.boardY = Math.round(areaY + (H - boardH) / 2);
-      L.trayX = L.boardX + boardW + g;
-      L.trayY = areaY;
-      L.trayW = trayW;
-      L.trayH = H;
+      var t = CONFIG.traySide;
+      var trayW = Math.round(clamp(W * t.share, t.min, t.max));
+      out.tray = { x: X0 + W - trayW, y: Y0, w: trayW, h: H };
+      out.view = { x: X0, y: Y0, w: W - trayW - g, h: H };
+      out.cellW = trayW / lanes;
+      out.trayPiece = Math.floor(out.cellW / (1 + 2 * tabF + 0.15));
+      out.cellH = Math.round(out.trayPiece * (ratio + 2 * tabF + 0.15));
     } else {
-      var trayH = lanes * cellH;
-      var totalH = boardH + g + trayH;
-      L.boardX = Math.round(areaX + (W - boardW) / 2);
-      L.boardY = Math.round(areaY + (H - totalH) / 2);
-      L.trayX = areaX;
-      L.trayY = L.boardY + boardH + g;
-      L.trayW = W;
-      L.trayH = trayH;
+      var b = CONFIG.trayBelow;
+      var trayH = Math.round(clamp(H * b.share, b.min, b.max));
+      out.tray = { x: X0, y: Y0 + H - trayH, w: W, h: trayH };
+      out.view = { x: X0, y: Y0, w: W, h: H - trayH - g };
+      out.cellH = trayH / lanes;
+      out.trayPiece = Math.floor(out.cellH / (ratio + 2 * tabF + 0.15));
+      out.cellW = Math.round(out.trayPiece * (1 + 2 * tabF + 0.15));
     }
-    return L;
+
+    // Piece width at zoom 1: the whole board fits in the view.
+    var v = out.view;
+    out.baseW = Math.max(10, Math.min((v.w - 2 * m) / cols, (v.h - 2 * m) / (rows * ratio)));
+    var biggest = Math.min(v.w, v.h) * CONFIG.maxPieceShare;
+    out.maxZoom = clamp(biggest / Math.max(out.baseW, out.baseW * ratio), 1, CONFIG.maxZoom);
+    return out;
   }
 
+  // Current piece size on the board.
+  function pw() { return L.baseW * zoom; }
+  function ph() { return L.baseW * zoom * ratio; }
+
   function applyLayout() {
-    layout = computeLayout();
-    var L = layout;
-    setBox(boardEl, L.boardX, L.boardY, L.boardW, L.boardH);
-    setBox(trayEl, L.trayX, L.trayY, L.trayW, L.trayH);
-    trayEl.className = L.side ? 'vertical' : 'horizontal';
-    pieces.forEach(function (p) {
-      drawPiece(p);
-      if (!p.inTray) positionPiece(p);
-    });
+    // Remember which board point is in the middle of the view, to keep it there.
+    var focus = L ? boardPointAt(L.view.w / 2, L.view.h / 2) : null;
+    L = computeLayout();
+    zoom = clamp(zoom, 1, L.maxZoom);
+    setBox(viewEl, L.view.x, L.view.y, L.view.w, L.view.h);
+    setBox(trayEl, L.tray.x, L.tray.y, L.tray.w, L.tray.h);
+    trayEl.classList.toggle('vertical', L.side);
+    trayEl.classList.toggle('horizontal', !L.side);
+    if (focus) {
+      panX = L.view.w / 2 - focus.x * pw();
+      panY = L.view.h / 2 - focus.y * ph();
+    }
+    clampPan();
+    redrawAll();
     layoutTray(false);
+    notifyZoom();
   }
 
   function setBox(el, x, y, w, h) {
@@ -217,6 +226,32 @@ window.Puzzle = (function () {
     el.style.top = y + 'px';
     el.style.width = w + 'px';
     el.style.height = h + 'px';
+  }
+
+  // Board position (in pieces) under a point in the view.
+  function boardPointAt(vx, vy) {
+    return { x: (vx - panX) / pw(), y: (vy - panY) / ph() };
+  }
+
+  // Keep the board in sight: centred when it fits, otherwise filling the
+  // view, with its edges no more than a small margin from the view's edges.
+  function clampPan() {
+    var bw = cols * pw(), bh = rows * ph();
+    var v = L.view, m = CONFIG.margin * 2;
+    if (bw <= v.w - 2 * m) panX = (v.w - bw) / 2;
+    else panX = clamp(panX, v.w - bw - m, m);
+    if (bh <= v.h - 2 * m) panY = (v.h - bh) / 2;
+    else panY = clamp(panY, v.h - bh - m, m);
+  }
+
+  // Place the board and every piece on it after a zoom or pan.
+  function updateBoard() {
+    layerEl.style.transform = 'translate3d(' + panX + 'px,' + panY + 'px,0)';
+    boardEl.style.width = cols * pw() + 'px';
+    boardEl.style.height = rows * ph() + 'px';
+    pieces.forEach(function (p) {
+      if (p.where === 'board') placeOnBoard(p);
+    });
   }
 
   // ---------- Pieces ----------
@@ -228,117 +263,106 @@ window.Puzzle = (function () {
       for (var c = 0; c < cols; c++) {
         var canvas = document.createElement('canvas');
         canvas.className = 'piece';
-        var p = { col: c, row: r, el: canvas, placed: false, inTray: true, rel: null, x: 0, y: 0 };
+        var p = { col: c, row: r, el: canvas, placed: false, where: 'tray', bx: 0, by: 0, scale: 1 };
         canvas._piece = p;
         pieces.push(p);
       }
     }
   }
 
+  // Draw all pieces at a size that looks sharp both on the board and in the
+  // tray, within the memory budget.
+  function redrawAll() {
+    var size = Math.round(Math.max(pw(), L.trayPiece));
+    var pad = padFor(size);
+    var area = (size + 2 * pad) * (size * ratio + 2 * pad) * pieces.length;
+    var res = Math.min(window.devicePixelRatio || 1, Math.sqrt(CONFIG.pixelBudget / area));
+    if (size !== drawn.size || res !== drawn.res) {
+      drawn = { size: size, res: res, pad: pad };
+      pieces.forEach(drawPiece);
+      layoutTray(false);
+    }
+    updateBoard();
+  }
+
   function drawPiece(p) {
-    var L = layout;
-    var dpr = window.devicePixelRatio || 1;
-    var pad = L.pad;
-    var cw = L.w + 2 * pad, ch = L.h + 2 * pad;
+    var w = drawn.size, h = w * ratio, pad = drawn.pad, res = drawn.res;
+    var cw = w + 2 * pad, ch = h + 2 * pad;
     var canvas = p.el;
     canvas.style.width = cw + 'px';
     canvas.style.height = ch + 'px';
-    canvas.width = Math.round(cw * dpr);
-    canvas.height = Math.round(ch * dpr);
+    canvas.width = Math.round(cw * res);
+    canvas.height = Math.round(ch * res);
 
-    var path = piecePath(p, L.w, L.h, pad, pad);
-    p.hitPath = path; // in CSS pixels, relative to the canvas corner
+    var path = piecePath(p, w, h, pad, pad);
+    p.hitPath = path; // in CSS pixels of the unscaled canvas
 
     var ctx = canvas.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(res, 0, 0, res, 0, 0);
     ctx.save();
     ctx.clip(path);
 
-    // Source area in the image: the cell plus room for the tabs, kept
-    // within the image (Safari draws nothing for out-of-range areas).
-    var sx = img.naturalWidth / cols / L.w; // image px per CSS px
-    var sy = img.naturalHeight / rows / L.h;
-    var x0 = p.col * L.w - pad, y0 = p.row * L.h - pad; // in board CSS px
+    // Source area in the image: the cell plus room for the tabs, kept within
+    // the image (Safari draws nothing for out-of-range areas).
+    var sx = img.naturalWidth / cols / w; // image px per drawn px
+    var sy = img.naturalHeight / rows / h;
+    var x0 = p.col * w - pad, y0 = p.row * h - pad;
     var x1 = x0 + cw, y1 = y0 + ch;
     var cx0 = Math.max(0, x0), cy0 = Math.max(0, y0);
-    var cx1 = Math.min(L.boardW, x1), cy1 = Math.min(L.boardH, y1);
+    var cx1 = Math.min(cols * w, x1), cy1 = Math.min(rows * h, y1);
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(
       img,
       cx0 * sx, cy0 * sy, (cx1 - cx0) * sx, (cy1 - cy0) * sy,
       cx0 - x0, cy0 - y0, cx1 - cx0, cy1 - cy0
     );
-    // A faint light edge on top and dark edge below give a little depth.
+    var lw = Math.max(1, w / 60);
     if (!p.placed) {
-      ctx.lineWidth = 3;
+      // A faint light edge on top and dark edge below give a little depth.
+      ctx.lineWidth = 2 * lw;
       ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-      ctx.translate(1, 1);
+      ctx.translate(lw, lw);
       ctx.stroke(path);
-      ctx.translate(-2, -2);
+      ctx.translate(-2 * lw, -2 * lw);
       ctx.strokeStyle = 'rgba(0,0,0,0.25)';
       ctx.stroke(path);
     }
     ctx.restore();
-    ctx.lineWidth = p.placed ? 0.75 : 1.5;
+    ctx.lineWidth = p.placed ? lw * 0.5 : lw;
     ctx.strokeStyle = p.placed ? 'rgba(0,0,0,0.18)' : 'rgba(0,0,0,0.55)';
     ctx.stroke(path);
   }
 
-  function targetPos(p) {
-    return {
-      x: layout.boardX + p.col * layout.w,
-      y: layout.boardY + p.row * layout.h,
-    };
+  // Show a piece with its cell's top-left corner at (x, y) in its parent's
+  // coordinates, with the cell 'width' pixels wide.
+  function show(p, x, y, width) {
+    var s = width / drawn.size;
+    p.scale = s;
+    p.el.style.transform = 'translate3d(' + (x - drawn.pad * s) + 'px,' +
+      (y - drawn.pad * s) + 'px,0) scale(' + s + ')';
   }
 
-  // Position of a piece that is on the play area (not in the tray).
-  function currentPos(p) {
-    if (p.placed) return targetPos(p);
-    return clampPos(
-      layout.boardX + p.rel.x * layout.w,
-      layout.boardY + p.rel.y * layout.h
-    );
-  }
-
-  // Keep the piece on screen.
-  function clampPos(x, y) {
-    var L = layout;
-    return {
-      x: Math.min(Math.max(x, L.minX), L.maxX - L.w),
-      y: Math.min(Math.max(y, L.minY), L.maxY - L.h),
-    };
-  }
-
-  // x, y is the top-left corner of the piece's cell (without its tabs).
-  function setTransform(p, x, y) {
-    p.x = x;
-    p.y = y;
-    var pad = layout.pad;
-    p.el.style.transform = 'translate3d(' + (x - pad) + 'px,' + (y - pad) + 'px,0)';
-  }
-
-  function positionPiece(p) {
-    var pos = currentPos(p);
-    setTransform(p, pos.x, pos.y);
+  function placeOnBoard(p) {
+    var bx = p.placed ? p.col : p.bx;
+    var by = p.placed ? p.row : p.by;
+    show(p, bx * pw(), by * ph(), pw());
   }
 
   // ---------- Tray ----------
 
   function trayCell(index) {
-    var L = layout;
     var lane = index % L.lanes;
     var step = Math.floor(index / L.lanes);
     var col = L.side ? lane : step;
     var row = L.side ? step : lane;
     return {
-      x: col * L.cellW + (L.cellW - L.w) / 2,
-      y: row * L.cellH + (L.cellH - L.h) / 2,
+      x: col * L.cellW + (L.cellW - L.trayPiece) / 2,
+      y: row * L.cellH + (L.cellH - L.trayPiece * ratio) / 2,
     };
   }
 
   // Index in the tray closest to a point given in tray-content coordinates.
   function trayIndexAt(x, y) {
-    var L = layout;
     var col = Math.max(0, Math.floor(x / L.cellW));
     var row = Math.max(0, Math.floor(y / L.cellH));
     var lane = L.side ? Math.min(col, L.lanes - 1) : Math.min(row, L.lanes - 1);
@@ -347,19 +371,19 @@ window.Puzzle = (function () {
   }
 
   function layoutTray(animate) {
-    var L = layout;
+    if (!L || !drawn.size) return;
     var steps = Math.ceil(trayOrder.length / L.lanes);
     if (L.side) {
-      trayContent.style.width = L.trayW + 'px';
-      trayContent.style.height = Math.max(L.trayH, steps * L.cellH) + 'px';
+      trayContent.style.width = L.tray.w + 'px';
+      trayContent.style.height = Math.max(L.tray.h, steps * L.cellH) + 'px';
     } else {
-      trayContent.style.width = Math.max(L.trayW, steps * L.cellW) + 'px';
-      trayContent.style.height = L.trayH + 'px';
+      trayContent.style.width = Math.max(L.tray.w, steps * L.cellW) + 'px';
+      trayContent.style.height = L.tray.h + 'px';
     }
     trayOrder.forEach(function (p, i) {
       var pos = trayCell(i);
       p.el.classList.toggle('snapping', !!animate);
-      setTransform(p, pos.x, pos.y);
+      show(p, pos.x, pos.y, L.trayPiece);
     });
     if (animate) {
       setTimeout(function () {
@@ -369,8 +393,7 @@ window.Puzzle = (function () {
   }
 
   function putInTray(p, index) {
-    p.inTray = true;
-    p.rel = null;
+    p.where = 'tray';
     p.el.style.zIndex = '';
     trayContent.appendChild(p.el);
     trayOrder.splice(index, 0, p);
@@ -385,14 +408,10 @@ window.Puzzle = (function () {
     trayOrder = [];
     order.forEach(function (p) {
       p.placed = false;
-      p.el.classList.remove('placed', 'fit', 'snapping', 'dragging');
+      p.el.classList.remove('fit', 'snapping', 'dragging');
       putInTray(p, trayOrder.length);
     });
     topZ = 10;
-    if (layout) {
-      pieces.forEach(drawPiece);
-      layoutTray(false);
-    }
     trayEl.scrollTop = 0;
     trayEl.scrollLeft = 0;
   }
@@ -406,25 +425,37 @@ window.Puzzle = (function () {
       var p = els[i]._piece;
       if (!p) continue;
       var r = els[i].getBoundingClientRect();
-      if (hitCtx.isPointInPath(p.hitPath, clientX - r.left, clientY - r.top)) {
+      var s = r.width / (drawn.size + 2 * drawn.pad);
+      if (hitCtx.isPointInPath(p.hitPath, (clientX - r.left) / s, (clientY - r.top) / s)) {
         return p;
       }
     }
     return null;
   }
 
-  // ---------- Dragging ----------
+  function inside(r, x, y) {
+    return x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
+  }
+
+  // Ignore touches while a dialog is open over the puzzle.
+  function dialogOpen() {
+    return !document.getElementById('confirm').hidden || !document.getElementById('done').hidden;
+  }
+
+  // ---------- Touch and mouse ----------
 
   var pending = null; // finger down on a tray piece, not yet dragging
-  var drag = null;
+  var drag = null; // a piece following the finger
+  var viewPointers = {}; // fingers on empty board space, for moving and pinching
+  var gesture = null;
 
   document.addEventListener('pointerdown', function (e) {
-    if (drag || pending || !layout) return;
-    var p = pieceAt(e.clientX, e.clientY);
-    if (!p || p.placed) return;
+    if (!active || !L || dialogOpen()) return;
     unlockAudio();
+    if (drag || pending) return; // one piece at a time
+    var p = pieceAt(e.clientX, e.clientY);
 
-    if (p.inTray && e.pointerType !== 'mouse') {
+    if (p && !p.placed && p.where === 'tray' && e.pointerType !== 'mouse') {
       // In the tray, a swipe along the tray scrolls it. Moving the piece
       // towards the board, or holding it still for a moment, picks it up.
       pending = {
@@ -437,8 +468,17 @@ window.Puzzle = (function () {
       };
       return;
     }
-    e.preventDefault();
-    startDrag(p, e.pointerId, e.clientX, e.clientY);
+    if (p && !p.placed && !gesture) {
+      e.preventDefault();
+      startDrag(p, e.pointerId, e.clientX, e.clientY);
+      return;
+    }
+    // Empty board space (or a piece that is already in place): move or pinch.
+    if (inside(L.view, e.clientX, e.clientY)) {
+      e.preventDefault();
+      viewPointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      startGesture();
+    }
   }, { passive: false });
 
   window.addEventListener('pointermove', function (e) {
@@ -447,8 +487,8 @@ window.Puzzle = (function () {
       pending.lastY = e.clientY;
       var dx = e.clientX - pending.startX;
       var dy = e.clientY - pending.startY;
-      var across = layout.side ? Math.abs(dx) : Math.abs(dy);
-      var along = layout.side ? Math.abs(dy) : Math.abs(dx);
+      var across = L.side ? Math.abs(dx) : Math.abs(dy);
+      var along = L.side ? Math.abs(dy) : Math.abs(dx);
       if (across > CONFIG.dragStart && across > along) {
         startDrag(pending.piece, pending.id, e.clientX, e.clientY);
       } else if (along > CONFIG.dragStart) {
@@ -456,14 +496,35 @@ window.Puzzle = (function () {
       }
       return;
     }
-    if (!drag || e.pointerId !== drag.id) return;
-    e.preventDefault();
-    var pos = clampPos(e.clientX - drag.dx, e.clientY - drag.dy);
-    setTransform(drag.piece, pos.x, pos.y);
+    if (drag && e.pointerId === drag.id) {
+      e.preventDefault();
+      moveDrag(e.clientX, e.clientY);
+      return;
+    }
+    if (viewPointers[e.pointerId]) {
+      e.preventDefault();
+      viewPointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+      moveGesture();
+    }
   }, { passive: false });
 
   window.addEventListener('pointerup', onPointerEnd);
   window.addEventListener('pointercancel', onPointerEnd);
+
+  function onPointerEnd(e) {
+    if (pending && e.pointerId === pending.id) {
+      cancelPending();
+      return;
+    }
+    if (drag && e.pointerId === drag.id) {
+      endDrag();
+      return;
+    }
+    if (viewPointers[e.pointerId]) {
+      delete viewPointers[e.pointerId];
+      startGesture(); // continue with the fingers that are left, if any
+    }
+  }
 
   function cancelPending() {
     if (!pending) return;
@@ -471,69 +532,146 @@ window.Puzzle = (function () {
     pending = null;
   }
 
+  // ---------- Moving and pinching the board ----------
+
+  function startGesture() {
+    var ids = Object.keys(viewPointers);
+    if (!ids.length) {
+      var wasPinch = gesture && gesture.pinched;
+      gesture = null;
+      if (wasPinch) redrawAll(); // sharpen the pieces at their new size
+      return;
+    }
+    var a = viewPointers[ids[0]], b = viewPointers[ids[1]] || a;
+    gesture = {
+      pinched: gesture ? gesture.pinched : false,
+      midX: (a.x + b.x) / 2, midY: (a.y + b.y) / 2,
+      dist: Math.hypot(a.x - b.x, a.y - b.y),
+      zoom: zoom, panX: panX, panY: panY,
+      two: ids.length > 1,
+    };
+  }
+
+  function moveGesture() {
+    var ids = Object.keys(viewPointers);
+    var a = viewPointers[ids[0]], b = viewPointers[ids[1]] || a;
+    var midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
+    var g = gesture;
+    if (g.two && ids.length > 1 && g.dist > 0) {
+      // Pinch: zoom around the point between the fingers.
+      var fx = g.midX - L.view.x, fy = g.midY - L.view.y;
+      var bx = (fx - g.panX) / (L.baseW * g.zoom);
+      var by = (fy - g.panY) / (L.baseW * g.zoom * ratio);
+      zoom = clamp(g.zoom * Math.hypot(a.x - b.x, a.y - b.y) / g.dist, 1, L.maxZoom);
+      panX = midX - L.view.x - bx * pw();
+      panY = midY - L.view.y - by * ph();
+      g.pinched = true;
+      notifyZoom();
+    } else {
+      panX = g.panX + midX - g.midX;
+      panY = g.panY + midY - g.midY;
+    }
+    clampPan();
+    updateBoard();
+  }
+
+  // Zoom by a factor, around the middle of the view (for the buttons).
+  function zoomBy(factor) {
+    if (!L) return;
+    var c = boardPointAt(L.view.w / 2, L.view.h / 2);
+    zoom = clamp(zoom * factor, 1, L.maxZoom);
+    if (zoom < 1.01) zoom = 1;
+    panX = L.view.w / 2 - c.x * pw();
+    panY = L.view.h / 2 - c.y * ph();
+    clampPan();
+    redrawAll();
+    notifyZoom();
+  }
+
+  function notifyZoom() {
+    if (onZoom && L) onZoom({ canZoomIn: zoom < L.maxZoom - 0.01, canZoomOut: zoom > 1.01 });
+  }
+
+  // ---------- Dragging a piece ----------
+
   function startDrag(p, pointerId, clientX, clientY) {
     cancelPending();
-    var start;
-    if (p.inTray) {
-      // Lift the piece out of the tray onto the play area.
-      var r = p.el.getBoundingClientRect();
-      start = { x: r.left + layout.pad, y: r.top + layout.pad };
+    // Where the piece's cell is on screen now, and where the finger is on it.
+    var r = p.el.getBoundingClientRect();
+    var cellX = r.left + drawn.pad * p.scale;
+    var cellY = r.top + drawn.pad * p.scale;
+    var width = drawn.size * p.scale;
+    var relX = clamp((clientX - cellX) / width, 0, 1);
+    var relY = clamp((clientY - cellY) / (width * ratio), 0, 1);
+
+    if (p.where === 'tray') {
       trayOrder.splice(trayOrder.indexOf(p), 1);
-      p.inTray = false;
-      play.appendChild(p.el);
       layoutTray(true);
-    } else {
-      start = { x: p.x, y: p.y };
     }
+    p.where = 'drag';
+    play.appendChild(p.el);
     p.el.classList.remove('snapping');
     p.el.classList.add('dragging');
     p.el.style.zIndex = 1000;
-    setTransform(p, start.x, start.y);
-    drag = { piece: p, id: pointerId, dx: clientX - start.x, dy: clientY - start.y };
+    // The piece takes on its board size, under the same spot of the finger.
+    drag = { piece: p, id: pointerId, relX: relX, relY: relY };
+    moveDrag(clientX, clientY);
   }
 
-  function onPointerEnd(e) {
-    if (pending && e.pointerId === pending.id) {
-      cancelPending();
-      return;
-    }
-    if (!drag || e.pointerId !== drag.id) return;
+  function moveDrag(clientX, clientY) {
+    var p = drag.piece;
+    var w = pw(), h = ph();
+    p.dragX = clamp(clientX - drag.relX * w, -w / 2, window.innerWidth - w / 2);
+    p.dragY = clamp(clientY - drag.relY * h, -h / 2, window.innerHeight - h / 2);
+    show(p, p.dragX, p.dragY, w);
+  }
+
+  function endDrag() {
     var p = drag.piece;
     drag = null;
     p.el.classList.remove('dragging');
-    p.el.style.zIndex = ++topZ;
+    var w = pw(), h = ph();
+    var cx = p.dragX + w / 2, cy = p.dragY + h / 2;
+    // Position on the board, in pieces.
+    var bx = (p.dragX - L.view.x - panX) / w;
+    var by = (p.dragY - L.view.y - panY) / h;
+    var dist = Math.hypot((bx - p.col) * w, (by - p.row) * h);
 
-    var L = layout;
-    var t = targetPos(p);
-    var dist = Math.hypot(p.x - t.x, p.y - t.y);
-    var centerX = p.x + L.w / 2, centerY = p.y + L.h / 2;
-    var overTray = centerX > L.trayX && centerX < L.trayX + L.trayW &&
-      centerY > L.trayY && centerY < L.trayY + L.trayH;
-
-    if (dist <= CONFIG.snapTolerance * Math.min(L.w, L.h)) {
-      placePiece(p);
-    } else if (overTray) {
+    if (inside(L.tray, cx, cy)) {
       // Back into the tray, where it was dropped.
       var tr = trayEl.getBoundingClientRect();
-      var index = trayIndexAt(
-        centerX - tr.left + trayEl.scrollLeft,
-        centerY - tr.top + trayEl.scrollTop
-      );
-      putInTray(p, index);
+      putInTray(p, trayIndexAt(cx - tr.left + trayEl.scrollLeft, cy - tr.top + trayEl.scrollTop));
       layoutTray(true);
-    } else {
+    } else if (dist <= CONFIG.snapTolerance * Math.min(w, h)) {
+      placePiece(p, bx, by);
+    } else if (inside(L.view, cx, cy)) {
       // Stays where it was dropped.
-      p.rel = { x: (p.x - L.boardX) / L.w, y: (p.y - L.boardY) / L.h };
+      p.where = 'board';
+      p.bx = bx;
+      p.by = by;
+      layerEl.appendChild(p.el);
+      p.el.style.zIndex = ++topZ;
+      placeOnBoard(p);
+    } else {
+      // Dropped somewhere else (for example on the buttons): back to the tray.
+      putInTray(p, trayOrder.length);
+      layoutTray(true);
     }
   }
 
-  function placePiece(p) {
+  function placePiece(p, bx, by) {
     p.placed = true;
-    p.rel = null;
+    p.where = 'board';
+    layerEl.appendChild(p.el);
     p.el.style.zIndex = 1; // flat on the board, under loose pieces
-    p.el.classList.add('snapping');
     drawPiece(p);
-    positionPiece(p);
+    // Slide from where it was dropped into its spot.
+    p.bx = bx;
+    p.by = by;
+    show(p, bx * pw(), by * ph(), pw());
+    void p.el.offsetWidth;
+    p.el.classList.add('snapping');
+    placeOnBoard(p);
     playClick();
     p.el.classList.remove('fit');
     void p.el.offsetWidth; // restart the glow animation
@@ -572,14 +710,14 @@ window.Puzzle = (function () {
     osc.stop(now + 0.15);
   }
 
-  // ---------- Start ----------
+  // ---------- Start and stop ----------
 
   var resizeTimer = null;
   function onResize() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
-      if (!active || !pieces.length) return;
-      if (drag) { onResize(); return; } // try again after the drag
+      if (!active || !pieces.length || !L) return;
+      if (drag || gesture) { onResize(); return; } // try again afterwards
       applyLayout();
     }, 100);
   }
@@ -587,11 +725,13 @@ window.Puzzle = (function () {
   window.addEventListener('orientationchange', onResize);
 
   // Start a puzzle: opts.image (address of the picture), opts.pieces (about
-  // how many pieces), opts.onDone (called when the last piece is placed).
+  // how many pieces), opts.onDone (called when the last piece is placed),
+  // opts.onZoom (called with { canZoomIn, canZoomOut } when that may change).
   function start(opts) {
     stop();
     active = true;
     onDone = opts.onDone;
+    onZoom = opts.onZoom;
     loadingEl.textContent = T.loading;
     loadingEl.hidden = false;
     var picture = new Image();
@@ -601,10 +741,14 @@ window.Puzzle = (function () {
       var grid = bestGrid(opts.pieces, img.naturalWidth / img.naturalHeight);
       cols = grid.cols;
       rows = grid.rows;
+      ratio = (img.naturalHeight / rows) / (img.naturalWidth / cols);
       loadingEl.hidden = true;
       makeEdges();
       createPieces();
       shuffle();
+      zoom = 1;
+      L = null;
+      drawn = { size: 0, res: 0, pad: 0 };
       applyLayout();
     };
     picture.onerror = function () {
@@ -618,24 +762,30 @@ window.Puzzle = (function () {
     active = false;
     cancelPending();
     drag = null;
+    gesture = null;
+    viewPointers = {};
     pieces.forEach(function (p) { p.el.remove(); });
     pieces = [];
     trayOrder = [];
-    layout = null;
+    L = null;
   }
 
   // Shuffle all pieces back into the tray (used by "Opnieuw beginnen" later).
   function restart() {
-    if (!pieces.length) return;
+    if (!pieces.length || !L) return;
     makeEdges();
     shuffle();
+    drawn = { size: 0, res: 0, pad: 0 };
+    redrawAll();
   }
 
   return {
     start: start,
     stop: stop,
     restart: restart,
+    zoomIn: function () { zoomBy(CONFIG.zoomStep); },
+    zoomOut: function () { zoomBy(1 / CONFIG.zoomStep); },
     bestGrid: bestGrid,
-    isDragging: function () { return !!drag; },
+    isDragging: function () { return !!drag || !!gesture; },
   };
 })();
