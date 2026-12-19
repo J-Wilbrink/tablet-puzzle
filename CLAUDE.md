@@ -25,7 +25,7 @@ The project owner is not a developer. She is an experienced product manager. Exp
 
 ## Language
 
-All user-facing text is **Dutch**. Keep sentences short and concrete. Form of address (u / je): **to be decided by the owner**. Use "je" until then, and keep all text in one file (`js/text.js` or similar) so it can be changed in one place.
+All user-facing text is **Dutch**. Keep sentences short and concrete. Form of address: **"je"** (decided by the owner). Keep all text in one file (`js/text.js`) so it can be changed in one place.
 
 ## V1 scope
 
@@ -40,7 +40,7 @@ All user-facing text is **Dutch**. Keep sentences short and concrete. Form of ad
 
 ### 3. Choose number of pieces
 - Show a few options as large buttons, each with the number and a small grid preview drawn over the chosen image.
-- Options come from one configurable list, `PIECE_OPTIONS`. Start with **[12, 24, 48, 100]**.
+- Options come from one configurable list, `PIECE_OPTIONS`. Use **[12, 24, 48, 100]** (confirmed by the owner for now).
   - The owner originally proposed 50/100/200/250. These were reduced because pieces become too small to handle on an iPad screen (at 250 pieces, each piece is under 1 cm). Revisit after testing on the real device.
 - The grid adapts to the image's aspect ratio. Choose columns × rows so that pieces are as close to square as possible and the total is close to the chosen number. Never stretch or distort the image.
 
@@ -106,6 +106,8 @@ All user-facing text is **Dutch**. Keep sentences short and concrete. Form of ad
 - **Image rules:**
   - Only images we are allowed to use, such as Unsplash, Pexels or Pixabay licenses, public domain, or the family's own *non-personal* photos. Always fill in `source` and `license`.
   - **Never** add personal or family photos. This repository and the GitHub Pages site are public.
+  - **Style: illustrated / cartoon-like pictures** rather than photos (owner's choice).
+  - **The family supplies the images.** Claude does not draw or generate them (the tulip-field picture from step 1 is only a placeholder).
   - Prefer cheerful, clear, colourful images with distinct areas. Large areas of plain sky or water are very hard to puzzle.
   - Main image: longest side about 2400 px, JPEG, about 80% quality. Thumbnail: longest side about 400 px.
 - Provide a simple, documented way to add images, e.g. a script that generates the thumbnails and updates `library.json`. Explain how to use it in `README.md` in plain language.
@@ -147,7 +149,11 @@ All user-facing text is **Dutch**. Keep sentences short and concrete. Form of ad
 
 ## Open questions
 
-- Form of address: "u" or "je"?
-- Final piece counts after testing on the real iPad (see step 3).
-- Which categories to start with, and roughly how many images for launch.
-- Sound on or off by default (currently: a soft click on, nothing else).
+- How many images for launch (suggestion: 6–10 per category).
+
+## Decisions
+
+- Form of address: **"je"**.
+- Piece counts: **12, 24, 48, 100** for now; revisit after testing on the real iPad.
+- Starting categories: **Natuur** (`natuur`), **Dieren** (`dieren`), **Alledaagse dingen** (`dingen`). Illustrated style. The owner uploads the images; see `images/UPLOADEN.md`.
+- Sound: a soft click when a piece fits is **on**; nothing else.
