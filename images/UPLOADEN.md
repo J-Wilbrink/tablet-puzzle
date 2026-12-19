@@ -4,15 +4,16 @@ You don't need to install anything. Everything happens on the GitHub website.
 
 ## 1. Pick the right pictures
 
-- **Illustrated / cartoon style**, cheerful and colourful, with clearly different areas.
-  Avoid big plain areas (an empty sky or sea), because they're very hard to puzzle.
-- **Only pictures we're allowed to use**, such as free licences from
-  Unsplash, Pexels or Pixabay, or public domain. Write down where each one came from.
+- **Get them from Pixabay** (pixabay.com). Everything there is free to use.
+  Download the largest size offered (1920 px is fine).
+- **Keep the file name Pixabay gives you**, for example
+  `suju-foto-dog-10361846_1920.jpg`. It contains the maker's name and the
+  Pixabay number, and that's how we record where the picture came from.
+  Pictures from somewhere else? Then say in the pull request where they came
+  from and under which licence.
 - **Never personal or family photos.** This repository and the website are public.
-- JPEG or PNG, as large as you can get it (at least 1600 px on the longest side).
-  You don't need to resize anything. That's done for you later.
-- Give each file a simple name: lowercase, no spaces, hyphens between words.
-  For example `kat-in-de-tuin.jpg`.
+- Cheerful and colourful, with clearly different areas. Avoid big plain or dark
+  areas (an empty sky, fog, a dark forest), because they're very hard to puzzle.
 
 ## 2. Upload them
 
@@ -22,21 +23,14 @@ You don't need to install anything. Everything happens on the GitHub website.
    - `dingen`: Alledaagse dingen
 2. Click **Add file → Upload files** and drag your pictures in.
 3. At the bottom, choose **"Create a new branch … and start a pull request"**,
-   then click **Propose changes**. Nothing reaches the iPad until it's merged.
+   click **Propose changes**, and then **Create pull request**.
 
-## 3. Write down the source
+## 3. Let them be added to the app
 
-In the same pull request (or a new one), open `images/bronnen.txt`, click the
-pencil icon and add one line per picture:
+Ask Claude to "add the new pictures". Claude then runs the script
+`tools/add_images.py`, which makes the puzzle-sized pictures and small previews,
+and adds them to the list the app reads (`images/library.json`). After that pull
+request is merged, the pictures show up on the iPad.
 
-```
-dieren/kat-in-de-tuin.jpg | Kat in de tuin | Pixabay — artist name | Pixabay License
-```
-
-That's: file | title (Dutch) | where it came from | licence.
-
-## What happens next
-
-Once the pictures are in, Claude adds them to the app's picture library and makes
-the small preview images (build step 3). After that there'll be a script for it,
-explained in the README.
+(Anyone comfortable with a terminal can run `python3 tools/add_images.py`
+themselves. It needs Python 3 and Pillow.)
