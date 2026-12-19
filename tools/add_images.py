@@ -34,13 +34,25 @@ MAX_SIDE = 2400
 THUMB_SIDE = 400
 QUALITY = 80
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
-PIXABAY = re.compile(r"^(?P<name>.+)-(?P<id>\d{5,})_\d+$")
+# Pixabay names look like "maker-subject-12345678_1920". A browser may add
+# " (1)" when the same file is downloaded twice; that is ignored.
+PIXABAY = re.compile(r"^(?P<name>.+)-(?P<id>\d{5,})_\d+(?: \(\d+\))?$")
 
 
 def slug(text):
     text = text.lower()
     text = re.sub(r"[^a-z0-9]+", "-", text)
     return text.strip("-")
+
+
+def flatten(im):
+    """JPEG has no see-through parts: put transparent pictures on white."""
+    im = ImageOps.exif_transpose(im)
+    if im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info):
+        im = im.convert("RGBA")
+        white = Image.new("RGBA", im.size, (255, 255, 255, 255))
+        im = Image.alpha_composite(white, im)
+    return im.convert("RGB")
 
 
 def save_jpeg(im, path, side):
@@ -92,7 +104,7 @@ def main():
             out = folder / (image_id + ".jpg")
             thumb = folder / "thumbs" / (image_id + ".jpg")
             with Image.open(src) as im:
-                im = ImageOps.exif_transpose(im).convert("RGB")
+                im = flatten(im)
                 width, height = save_jpeg(im, out, MAX_SIDE)
                 save_jpeg(im, thumb, THUMB_SIDE)
             if src.resolve() != out.resolve():
