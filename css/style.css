@@ -132,6 +132,17 @@ body {
   touch-action: pan-x;
 }
 
+/* Tap to place: the selected piece has a clear blue glow. */
+.piece.selected {
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff)
+    drop-shadow(0 0 6px #0d3c8c) drop-shadow(0 0 6px #0d3c8c);
+}
+
+/* A tapped piece glides to its new spot. */
+.piece.moving {
+  transition: transform 350ms ease-in-out;
+}
+
 .piece.dragging {
   filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
 }

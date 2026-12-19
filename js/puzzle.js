@@ -26,6 +26,9 @@ window.Puzzle = (function () {
     pixelBudget: 40e6,
     dragStart: 10, // pixels of movement before a drag starts in the tray
     holdToDrag: 300, // ms: holding a tray piece still this long lets it move any way
+    // Tap to place: a tap counts as "on the right spot" when it lands inside
+    // the piece's own cell, widened by this share of a piece on every side.
+    tapTolerance: 0.15,
     hintTime: 4500, // ms the hint glows
   };
 
@@ -411,7 +414,7 @@ window.Puzzle = (function () {
     trayOrder = [];
     order.forEach(function (p) {
       p.placed = false;
-      p.el.classList.remove('fit', 'snapping', 'dragging', 'hint');
+      p.el.classList.remove('fit', 'snapping', 'dragging', 'hint', 'selected', 'moving');
       putInTray(p, trayOrder.length);
     });
     topZ = 10;
@@ -448,6 +451,7 @@ window.Puzzle = (function () {
   // ---------- Touch and mouse ----------
 
   var pending = null; // finger down on a tray piece, not yet dragging
+  var tap = null; // finger down on empty board or tray space; may become a tap
   var drag = null; // a piece following the finger
   var viewPointers = {}; // fingers on empty board space, for moving and pinching
   var gesture = null;
@@ -466,7 +470,10 @@ window.Puzzle = (function () {
         startX: e.clientX, startY: e.clientY,
         lastX: e.clientX, lastY: e.clientY,
         timer: setTimeout(function () {
-          if (pending) startDrag(pending.piece, pending.id, pending.lastX, pending.lastY);
+          if (pending) {
+            startDrag(pending.piece, pending.id, pending.lastX, pending.lastY,
+              pending.startX, pending.startY);
+          }
         }, CONFIG.holdToDrag),
       };
       return;
@@ -477,14 +484,26 @@ window.Puzzle = (function () {
       return;
     }
     // Empty board space (or a piece that is already in place): move or pinch.
+    // A short tap there moves the selected piece to that spot.
     if (inside(L.view, e.clientX, e.clientY)) {
       e.preventDefault();
+      tap = Object.keys(viewPointers).length ? null
+        : { id: e.pointerId, x: e.clientX, y: e.clientY, onBoard: true };
       viewPointers[e.pointerId] = { x: e.clientX, y: e.clientY };
       startGesture();
+      return;
+    }
+    // Empty space in the tray: a tap there puts the selected piece back.
+    if (inside(L.tray, e.clientX, e.clientY)) {
+      tap = { id: e.pointerId, x: e.clientX, y: e.clientY, onBoard: false };
     }
   }, { passive: false });
 
   window.addEventListener('pointermove', function (e) {
+    if (tap && e.pointerId === tap.id &&
+        Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > CONFIG.dragStart) {
+      tap = null; // moving or scrolling, not tapping
+    }
     if (pending && e.pointerId === pending.id) {
       pending.lastX = e.clientX;
       pending.lastY = e.clientY;
@@ -493,7 +512,7 @@ window.Puzzle = (function () {
       var across = L.side ? Math.abs(dx) : Math.abs(dy);
       var along = L.side ? Math.abs(dy) : Math.abs(dx);
       if (across > CONFIG.dragStart && across > along) {
-        startDrag(pending.piece, pending.id, e.clientX, e.clientY);
+        startDrag(pending.piece, pending.id, e.clientX, e.clientY, pending.startX, pending.startY);
       } else if (along > CONFIG.dragStart) {
         cancelPending(); // the tray is scrolling
       }
@@ -515,17 +534,26 @@ window.Puzzle = (function () {
   window.addEventListener('pointercancel', onPointerEnd);
 
   function onPointerEnd(e) {
+    var tapped = e.type === 'pointerup';
     if (pending && e.pointerId === pending.id) {
+      var p = pending.piece;
       cancelPending();
+      if (tapped) tapPiece(p); // a short tap on a tray piece
       return;
     }
     if (drag && e.pointerId === drag.id) {
       endDrag();
       return;
     }
+    var t = tap && e.pointerId === tap.id ? tap : null;
+    if (t) tap = null;
     if (viewPointers[e.pointerId]) {
       delete viewPointers[e.pointerId];
       startGesture(); // continue with the fingers that are left, if any
+    }
+    if (t && tapped && active) {
+      if (t.onBoard) tapBoard(t.x, t.y);
+      else tapTray(t.x, t.y);
     }
   }
 
@@ -597,15 +625,23 @@ window.Puzzle = (function () {
 
   // ---------- Dragging a piece ----------
 
-  function startDrag(p, pointerId, clientX, clientY) {
+  // startX/startY: where the finger first touched (if earlier than now).
+  function startDrag(p, pointerId, clientX, clientY, startX, startY) {
     cancelPending();
+    tap = null;
+    // Remember where the piece was, in case this turns out to be a tap.
+    var from = p.where === 'tray' ? { tray: trayOrder.indexOf(p) } : { board: true };
     // Where the piece's cell is on screen now, and where the finger is on it.
     var r = p.el.getBoundingClientRect();
     var cellX = r.left + drawn.pad * p.scale;
     var cellY = r.top + drawn.pad * p.scale;
     var width = drawn.size * p.scale;
-    var relX = clamp((clientX - cellX) / width, 0, 1);
-    var relY = clamp((clientY - cellY) / (width * ratio), 0, 1);
+    // Measured from where the finger first touched, so the piece stays under
+    // the same spot of the finger even if the drag started a little later.
+    var grabX = startX === undefined ? clientX : startX;
+    var grabY = startY === undefined ? clientY : startY;
+    var relX = clamp((grabX - cellX) / width, 0, 1);
+    var relY = clamp((grabY - cellY) / (width * ratio), 0, 1);
 
     if (p.where === 'tray') {
       trayOrder.splice(trayOrder.indexOf(p), 1);
@@ -618,12 +654,20 @@ window.Puzzle = (function () {
     p.el.classList.add('dragging');
     p.el.style.zIndex = 1000;
     // The piece takes on its board size, under the same spot of the finger.
-    drag = { piece: p, id: pointerId, relX: relX, relY: relY };
+    drag = {
+      piece: p, id: pointerId, relX: relX, relY: relY,
+      startX: startX === undefined ? clientX : startX,
+      startY: startY === undefined ? clientY : startY,
+      moved: false, from: from,
+    };
     moveDrag(clientX, clientY);
   }
 
   function moveDrag(clientX, clientY) {
     var p = drag.piece;
+    if (Math.hypot(clientX - drag.startX, clientY - drag.startY) > CONFIG.dragStart) {
+      drag.moved = true;
+    }
     var w = pw(), h = ph();
     p.dragX = clamp(clientX - drag.relX * w, -w / 2, window.innerWidth - w / 2);
     p.dragY = clamp(clientY - drag.relY * h, -h / 2, window.innerHeight - h / 2);
@@ -631,6 +675,23 @@ window.Puzzle = (function () {
   }
 
   function endDrag() {
+    if (!drag.moved) {
+      // The finger didn't really move: that's a tap, not a drag.
+      var p = drag.piece, from = drag.from;
+      drag = null;
+      p.el.classList.remove('dragging');
+      if (from.board) {
+        p.where = 'board';
+        layerEl.appendChild(p.el);
+        placeOnBoard(p);
+      } else {
+        putInTray(p, from.tray);
+        layoutTray(false);
+      }
+      tapPiece(p);
+      return;
+    }
+    select(null);
     dropPiece();
     notifyChange();
   }
@@ -681,6 +742,12 @@ window.Puzzle = (function () {
     void p.el.offsetWidth;
     p.el.classList.add('snapping');
     placeOnBoard(p);
+    fitFeedback(p);
+  }
+
+  // The click, the glow, and the finished check, once a piece is in place.
+  function fitFeedback(p) {
+    if (selected === p) select(null);
     playClick();
     p.el.classList.remove('fit');
     void p.el.offsetWidth; // restart the glow animation
@@ -691,6 +758,92 @@ window.Puzzle = (function () {
     if (pieces.every(function (q) { return q.placed; })) {
       setTimeout(function () { if (active && onDone) onDone(); }, 700);
     }
+  }
+
+  // ---------- Tap to place ----------
+  //
+  // Tap a loose piece to select it (it lights up), then tap where it should
+  // go: a spot on the board, or the tray to put a board piece back. Tapping
+  // the selected piece again lets go of it; tapping another loose piece
+  // selects that one instead.
+
+  var selected = null;
+
+  function select(p) {
+    if (selected) selected.el.classList.remove('selected');
+    selected = p || null;
+    if (selected) selected.el.classList.add('selected');
+  }
+
+  function tapPiece(p) {
+    if (p.placed) return;
+    if (selected === p) { select(null); return; }
+    if (selected && selected.where === 'board' && p.where === 'tray') {
+      sendToTray(selected, trayOrder.indexOf(p));
+      return;
+    }
+    select(p);
+  }
+
+  function tapBoard(clientX, clientY) {
+    if (selected) moveTo(selected, clientX, clientY);
+  }
+
+  function tapTray(clientX, clientY) {
+    if (!selected) return;
+    if (selected.where === 'tray') { select(null); return; }
+    var tr = trayEl.getBoundingClientRect();
+    sendToTray(selected, trayIndexAt(clientX - tr.left + trayEl.scrollLeft,
+      clientY - tr.top + trayEl.scrollTop));
+  }
+
+  // Glide a piece to a tapped spot on the board. If the tap is on its own
+  // spot (generously), it goes into place.
+  function moveTo(p, clientX, clientY) {
+    select(null);
+    var w = pw(), h = ph();
+    // Where the piece is on screen now, in board-layer coordinates.
+    var r = p.el.getBoundingClientRect();
+    var fromX = r.left + drawn.pad * p.scale - L.view.x - panX;
+    var fromY = r.top + drawn.pad * p.scale - L.view.y - panY;
+    var fromW = drawn.size * p.scale;
+    if (p.where === 'tray') {
+      trayOrder.splice(trayOrder.indexOf(p), 1);
+      layoutTray(true);
+    }
+    p.where = 'board';
+    layerEl.appendChild(p.el);
+    p.el.style.zIndex = ++topZ;
+    p.el.classList.remove('snapping');
+    show(p, fromX, fromY, fromW);
+    void p.el.offsetWidth;
+    p.el.classList.add('moving');
+
+    // The tap, in pieces from the board's top-left corner.
+    var tx = (clientX - L.view.x - panX) / w;
+    var ty = (clientY - L.view.y - panY) / h;
+    var m = CONFIG.tapTolerance;
+    if (tx > p.col - m && tx < p.col + 1 + m && ty > p.row - m && ty < p.row + 1 + m) {
+      p.placed = true;
+      p.el.style.zIndex = 1;
+      drawPiece(p);
+      placeOnBoard(p);
+      fitFeedback(p);
+    } else {
+      // Centred on the tap.
+      p.bx = tx - 0.5;
+      p.by = ty - 0.5;
+      placeOnBoard(p);
+    }
+    setTimeout(function () { p.el.classList.remove('moving'); }, 400);
+    notifyChange();
+  }
+
+  function sendToTray(p, index) {
+    select(null);
+    putInTray(p, Math.min(index, trayOrder.length));
+    layoutTray(true);
+    notifyChange();
   }
 
   // ---------- Saving and restoring ----------
@@ -914,6 +1067,8 @@ window.Puzzle = (function () {
   // Remove the puzzle from the screen.
   function stop() {
     active = false;
+    select(null);
+    tap = null;
     clearHint();
     cancelPending();
     drag = null;
@@ -928,6 +1083,7 @@ window.Puzzle = (function () {
   // "Opnieuw beginnen": all pieces back into the tray, shuffled.
   function restart() {
     if (!pieces.length || !L || drag) return;
+    select(null);
     clearHint();
     makeEdges();
     shuffle();
