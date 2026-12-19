@@ -149,11 +149,11 @@ All user-facing text is **Dutch**. Keep sentences short and concrete. Form of ad
 
 ## Open questions
 
-- How many images for launch (suggestion: 6–10 per category).
+- None at the moment.
 
 ## Decisions
 
 - Form of address: **"je"**.
 - Piece counts: **12, 24, 48, 100** for now; revisit after testing on the real iPad.
-- Starting categories: **Natuur** (`natuur`), **Dieren** (`dieren`), **Alledaagse dingen** (`dingen`). Illustrated style. The owner uploads the images; see `images/UPLOADEN.md`.
+- Starting categories: **Natuur** (`natuur`), **Dieren** (`dieren`), **Alledaagse dingen** (`dingen`). Illustrated / cartoon style (not moving pictures). About **10 images per category** for launch. The owner uploads the images; see `images/UPLOADEN.md`.
 - Sound: a soft click when a piece fits is **on**; nothing else.
