@@ -29,17 +29,17 @@ All user-facing text is **Dutch**. Keep sentences short and concrete. Form of ad
 
 ## V1 scope
 
-### 1. Start screen
-- If a puzzle is in progress: a large **"Verder puzzelen"** button showing a thumbnail of that puzzle, plus **"Nieuwe puzzel"**.
-- Otherwise: go straight to choosing a picture.
-- *Changed in step 5:* this is not a separate screen. "Verder puzzelen" sits at the top of the picture chooser (see Decisions).
+### 1. Choose a picture (the first screen)
+- There is no separate start screen: the app opens on the picture chooser.
+- If a puzzle is in progress, a large green **"Verder puzzelen"** button with a thumbnail of that puzzle sits at the top. Choosing a picture below it starts a new puzzle (after a confirmation, see Saving progress).
+- Images are grouped in categories (currently Natuur, Dieren, Tekeningen), shown as large category buttons at the top. The categories come from the image library manifest (see below).
+- Large thumbnails in a simple scrolling grid. Tapping one goes to choosing the number of pieces.
+- Pictures that were finished before have a green **"Gedaan ✓"** ribbon and sit at the back of their category, the most recently finished last.
+- This screen has no "Terug" button, because it is the first screen.
 
-### 2. Choose a picture
-- Images are grouped in categories (e.g. Natuur, Dieren, Bloemen, Nederland). The categories come from the image library manifest (see below).
-- Large thumbnails in a simple scrolling grid. Category tabs or large category buttons at the top.
-- Tapping a thumbnail goes to step 3. A clear **"Terug"** button is always visible.
+### 2. Choose number of pieces
+- Has a clear **"Terug"** button back to the pictures.
 
-### 3. Choose number of pieces
 - Show a few options as large buttons, each with the number and a small grid preview drawn over the chosen image.
 - Options come from one configurable list, `PIECE_OPTIONS`. Use **[12, 24, 48, 100]** (confirmed by the owner for now).
   - The owner originally proposed 50/100/200/250. These were reduced because pieces become too small to handle on an iPad screen (at 250 pieces, each piece is under 1 cm). Revisit after testing on the real device.
@@ -47,30 +47,32 @@ All user-facing text is **Dutch**. Keep sentences short and concrete. Form of ad
 
 ### 4. Puzzle screen
 - **Board:** the puzzle area, as large as possible.
-- **Tray:** a scrollable strip holding the loose pieces. It sits beside the board in landscape and below the board in portrait. Pieces start in the tray in random order, all oriented correctly (no rotation, ever).
+- **Tray:** a scrollable strip holding the loose pieces. It sits beside the board in landscape (about a quarter of the screen) and below the board in portrait (about a fifth). It keeps the same modest size for any piece count, so the board stays big; with many pieces you scroll more. Pieces in the tray have a fixed comfortable size and grow to board size when picked up. They start in random order, all oriented correctly (no rotation, ever).
+- **Zoom:** "− Kleiner" / "+ Groter" buttons, or pinching the board with two fingers, zoom the board only (the page itself never zooms). When zoomed in, dragging empty board space with one finger moves the board. Zoom stops when a piece fills about a third of the view.
 - **Moving pieces:** both methods always work, and no setting is needed to switch between them:
   - **Drag** a piece from the tray (or the board) and drop it.
-  - **Tap** a piece to select it (clearly highlighted), then tap the spot on the board where it should go.
-- **Snapping:** if a piece is dropped reasonably close to its correct spot (start with a tolerance of about 40% of the piece size, and tune it), it snaps into place with a soft sound and a short visual confirmation. Correctly placed pieces lock and can no longer be moved.
+  - **Tap** a piece to select it (clearly highlighted), then tap the spot on the board where it should go. Details are in Decisions.
+- **Snapping:** if a piece is dropped reasonably close to its correct spot (within 40% of the piece size; a tap counts inside its own spot widened by 15%), it snaps into place with a soft sound and a short visual confirmation. Correctly placed pieces lock and can no longer be moved.
 - A piece dropped in the wrong place stays where it was dropped on the board. It can be picked up again, or tapped and sent back to the tray.
 - **Piece shapes:** classic jigsaw shapes with tabs and blanks, not plain squares. Edges are clearly visible, with a subtle outline or shadow.
-- **Controls:** a small fixed set of large, labelled buttons:
+- **Controls:** a small fixed set of large, labelled buttons at the top (zoom on the left, the rest on the right; on an upright iPad the right group moves to a second row):
   - **"Bekijk foto"**: shows the full image over the board. Tap again or tap "Sluiten" to return.
   - **"Hint"**: picks one unplaced piece, scrolls the tray to it, makes it glow, and pulses its target spot on the board for a few seconds.
   - **"Opnieuw beginnen"**: asks "Weet je zeker dat je opnieuw wilt beginnen?" with large "Ja" / "Nee" buttons. On yes, all pieces go back to the tray, shuffled.
-  - **"Stoppen"**: returns to the start screen. Progress is kept automatically, so no confirmation is needed.
-- ~~**Ghost image**~~: removed after testing; it made the puzzle far too easy (see Decisions).
+  - **"Terug naar plaatjes"**: returns to the picture chooser. Progress is kept automatically, so no confirmation is needed.
+- **No ghost image:** there is no faint picture on the board; it made the puzzle far too easy.
 
 ### 5. Completion
-- When the last piece is placed: a gentle "Goed gedaan!" with the finished image shown large, plus buttons for **"Nog een puzzel"** and **"Terug naar begin"**. No confetti explosions or loud sounds.
+- When the last piece is placed: a gentle **"Goed gedaan!"** with the message **"Tobi is trots op u"** and the finished image shown large, plus one button: **"Nog een puzzel"** (back to the pictures). No confetti explosions or loud sounds.
 
 ### Saving progress
-- Save automatically after every placed piece: which image, which piece count, and the position of each piece. Use IndexedDB or localStorage.
-- Only one puzzle in progress at a time. Starting a new puzzle while one is in progress asks for confirmation first.
+- Saved automatically in `localStorage` every time a piece is put down: which image, which piece count, the piece shapes, and where every piece is (placed, loose on the board, or its place in the tray).
+- Only one puzzle in progress at a time. Starting a new puzzle while one is in progress asks first: "Je bent nog met een andere puzzel bezig. Die ben je kwijt als je een nieuwe begint. Nieuwe puzzel beginnen?" (Ja / Nee).
+- When a puzzle is finished, its saved progress is cleared and the picture is marked as done.
 
 ### Install and offline
-- The app must work when added to the iPad home screen ("Zet op beginscherm"). That means a web app manifest, an app name, icons and full-screen display.
-- After the first visit, it must work fully offline. A service worker caches the app and the image library. Make sure that adding new images and deploying them updates the cache.
+- Works when added to the iPad home screen ("Zet op beginscherm"): `manifest.webmanifest`, the icon in `icons/`, the name "Puzzel", full-screen display. How to install is in `README.md`.
+- After the first visit it works fully offline. The service worker (`sw.js`) keeps the app and every picture in `library.json`. New pictures and new versions arrive by themselves when there is internet (see Decisions).
 
 ## Out of scope for v1
 
@@ -136,9 +138,11 @@ All user-facing text is **Dutch**. Keep sentences short and concrete. Form of ad
 - After each change, tell the owner exactly what to try and what she should see.
 - If a request conflicts with the design principles above, say so and suggest an alternative before building.
 - Keep this file up to date when decisions change.
-- Whenever a `.css` or `.js` file changes, raise the `?v=` number on the four file links in `index.html`. Without it, Safari can combine a new page with old saved program files (this caused blank buttons after step 4).
+- Whenever a `.css` or `.js` file changes, raise every `?v=` number in `index.html` (the stylesheet and the three scripts). Without it, Safari can combine a new page with old saved program files (this caused blank buttons after step 4).
 
 ## Build order
+
+Steps 1 to 7 are done. Step 8 is next.
 
 1. **Basic puzzle:** one fixed image, 12 square pieces, drag and snap, working on an iPad in Safari. Deployed to GitHub Pages.
 2. **Real puzzle feel:** jigsaw-shaped pieces and the scrollable tray, in landscape and portrait.
