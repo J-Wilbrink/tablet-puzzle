@@ -11,6 +11,8 @@ window.TEXT = {
   loadError: 'Het plaatje kon niet worden geladen.',
   libraryError: 'De plaatjes konden niet worden geladen.',
   stop: 'Stoppen',
+  zoomIn: '+ Groter',
+  zoomOut: '− Kleiner',
   // Until progress is saved automatically (build step 5):
   stopConfirm: 'Wil je stoppen? Deze puzzel wordt nog niet bewaard.',
 
