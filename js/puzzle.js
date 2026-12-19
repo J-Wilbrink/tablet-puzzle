@@ -26,6 +26,7 @@ window.Puzzle = (function () {
     pixelBudget: 40e6,
     dragStart: 10, // pixels of movement before a drag starts in the tray
     holdToDrag: 300, // ms: holding a tray piece still this long lets it move any way
+    hintTime: 4500, // ms the hint glows
   };
 
   var T = window.TEXT;
@@ -37,6 +38,7 @@ window.Puzzle = (function () {
   var trayContent = document.getElementById('tray-content');
   var loadingEl = document.getElementById('loading');
   var barEl = document.getElementById('puzzle-bar');
+  var ghostEl = document.getElementById('ghost');
 
   var img = null;
   var cols = 0;
@@ -252,6 +254,7 @@ window.Puzzle = (function () {
     pieces.forEach(function (p) {
       if (p.where === 'board') placeOnBoard(p);
     });
+    placeHintSpot();
   }
 
   // ---------- Pieces ----------
@@ -408,7 +411,7 @@ window.Puzzle = (function () {
     trayOrder = [];
     order.forEach(function (p) {
       p.placed = false;
-      p.el.classList.remove('fit', 'snapping', 'dragging');
+      p.el.classList.remove('fit', 'snapping', 'dragging', 'hint');
       putInTray(p, trayOrder.length);
     });
     topZ = 10;
@@ -437,9 +440,9 @@ window.Puzzle = (function () {
     return x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h;
   }
 
-  // Ignore touches while a dialog is open over the puzzle.
+  // Ignore touches while a dialog or the photo is open over the puzzle.
   function dialogOpen() {
-    return !document.getElementById('confirm').hidden || !document.getElementById('done').hidden;
+    return !!document.querySelector('.overlay:not([hidden])');
   }
 
   // ---------- Touch and mouse ----------
@@ -609,6 +612,7 @@ window.Puzzle = (function () {
       layoutTray(true);
     }
     p.where = 'drag';
+    p.el.classList.remove('hint'); // the spot on the board keeps pulsing
     play.appendChild(p.el);
     p.el.classList.remove('snapping');
     p.el.classList.add('dragging');
@@ -677,9 +681,91 @@ window.Puzzle = (function () {
     void p.el.offsetWidth; // restart the glow animation
     p.el.classList.add('fit');
     setTimeout(function () { p.el.classList.remove('snapping'); }, 200);
+    if (hintState && hintState.piece === p) clearHint();
 
     if (pieces.every(function (q) { return q.placed; })) {
       setTimeout(function () { if (active && onDone) onDone(); }, 700);
+    }
+  }
+
+  // ---------- Hint ----------
+
+  var hintState = null; // { piece, spot, timer }
+
+  // Show one loose piece and its spot on the board. Asked again while that
+  // piece is still loose, it shows the same piece.
+  function hint() {
+    if (!active || !L || drag) return;
+    var p = hintState && !hintState.piece.placed && hintState.piece.where !== 'drag'
+      ? hintState.piece : pickHint();
+    clearHint();
+    if (!p) return;
+    var spot = document.createElement('div');
+    spot.className = 'hint-spot';
+    layerEl.appendChild(spot);
+    hintState = { piece: p, spot: spot, timer: setTimeout(clearHint, CONFIG.hintTime) };
+    placeHintSpot();
+    bringIntoView(p.col, p.row);
+    if (p.where === 'tray') scrollTrayTo(p);
+    else p.el.style.zIndex = ++topZ;
+    void p.el.offsetWidth; // restart the glow
+    p.el.classList.add('hint');
+  }
+
+  // A helpful piece: one that fits next to a placed piece, otherwise an edge
+  // piece (that's how most people start), otherwise any loose piece.
+  function pickHint() {
+    var free = pieces.filter(function (p) { return !p.placed && p.where !== 'drag'; });
+    if (!free.length) return null;
+    var placed = {};
+    pieces.forEach(function (q) { if (q.placed) placed[q.col + ',' + q.row] = true; });
+    var next = free.filter(function (p) {
+      return placed[(p.col - 1) + ',' + p.row] || placed[(p.col + 1) + ',' + p.row] ||
+        placed[p.col + ',' + (p.row - 1)] || placed[p.col + ',' + (p.row + 1)];
+    });
+    var edge = free.filter(function (p) {
+      return p.col === 0 || p.row === 0 || p.col === cols - 1 || p.row === rows - 1;
+    });
+    var pool = next.length ? next : edge.length ? edge : free;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function placeHintSpot() {
+    if (!hintState || !L) return;
+    var st = hintState.spot.style, p = hintState.piece;
+    st.left = p.col * pw() + 'px';
+    st.top = p.row * ph() + 'px';
+    st.width = pw() + 'px';
+    st.height = ph() + 'px';
+  }
+
+  function clearHint() {
+    if (!hintState) return;
+    clearTimeout(hintState.timer);
+    hintState.spot.remove();
+    hintState.piece.el.classList.remove('hint');
+    hintState = null;
+  }
+
+  // When zoomed in, glide the board so a cell is in sight.
+  function bringIntoView(col, row) {
+    var x = panX + col * pw(), y = panY + row * ph();
+    if (x >= 0 && y >= 0 && x + pw() <= L.view.w && y + ph() <= L.view.h) return;
+    panX = L.view.w / 2 - (col + 0.5) * pw();
+    panY = L.view.h / 2 - (row + 0.5) * ph();
+    clampPan();
+    layerEl.classList.add('gliding');
+    updateBoard();
+    setTimeout(function () { layerEl.classList.remove('gliding'); }, 450);
+  }
+
+  // Scroll the tray so a piece is in the middle of it.
+  function scrollTrayTo(p) {
+    var pos = trayCell(trayOrder.indexOf(p));
+    if (L.side) {
+      trayEl.scrollTo({ top: pos.y - (L.tray.h - L.cellH) / 2, behavior: 'smooth' });
+    } else {
+      trayEl.scrollTo({ left: pos.x - (L.tray.w - L.cellW) / 2, behavior: 'smooth' });
     }
   }
 
@@ -726,10 +812,14 @@ window.Puzzle = (function () {
 
   // Start a puzzle: opts.image (address of the picture), opts.pieces (about
   // how many pieces), opts.onDone (called when the last piece is placed),
-  // opts.onZoom (called with { canZoomIn, canZoomOut } when that may change).
+  // opts.onZoom (called with { canZoomIn, canZoomOut } when that may change),
+  // opts.ghost (true: a faint version of the picture on the board as a guide).
   function start(opts) {
     stop();
     active = true;
+    ghostEl.hidden = !opts.ghost;
+    if (opts.ghost) ghostEl.src = opts.image;
+    else ghostEl.removeAttribute('src');
     onDone = opts.onDone;
     onZoom = opts.onZoom;
     loadingEl.textContent = T.loading;
@@ -760,6 +850,7 @@ window.Puzzle = (function () {
   // Remove the puzzle from the screen.
   function stop() {
     active = false;
+    clearHint();
     cancelPending();
     drag = null;
     gesture = null;
@@ -770,9 +861,10 @@ window.Puzzle = (function () {
     L = null;
   }
 
-  // Shuffle all pieces back into the tray (used by "Opnieuw beginnen" later).
+  // "Opnieuw beginnen": all pieces back into the tray, shuffled.
   function restart() {
-    if (!pieces.length || !L) return;
+    if (!pieces.length || !L || drag) return;
+    clearHint();
     makeEdges();
     shuffle();
     drawn = { size: 0, res: 0, pad: 0 };
@@ -783,6 +875,7 @@ window.Puzzle = (function () {
     start: start,
     stop: stop,
     restart: restart,
+    hint: hint,
     zoomIn: function () { zoomBy(CONFIG.zoomStep); },
     zoomOut: function () { zoomBy(1 / CONFIG.zoomStep); },
     bestGrid: bestGrid,
