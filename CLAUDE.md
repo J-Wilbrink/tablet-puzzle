@@ -59,7 +59,7 @@ All user-facing text is **Dutch**. Keep sentences short and concrete. Form of ad
   - **"Hint"**: picks one unplaced piece, scrolls the tray to it, makes it glow, and pulses its target spot on the board for a few seconds.
   - **"Opnieuw beginnen"**: asks "Weet je zeker dat je opnieuw wilt beginnen?" with large "Ja" / "Nee" buttons. On yes, all pieces go back to the tray, shuffled.
   - **"Stoppen"**: returns to the start screen. Progress is kept automatically, so no confirmation is needed.
-- **Ghost image:** on the two smallest piece counts, a faint version of the image shows on the board as a guide. On larger counts it is off.
+- ~~**Ghost image**~~: removed after testing; it made the puzzle far too easy (see Decisions).
 
 ### 5. Completion
 - When the last piece is placed: a gentle "Goed gedaan!" with the finished image shown large, plus buttons for **"Nog een puzzel"** and **"Terug naar begin"**. No confetti explosions or loud sounds.
@@ -143,7 +143,7 @@ All user-facing text is **Dutch**. Keep sentences short and concrete. Form of ad
 1. **Basic puzzle:** one fixed image, 12 square pieces, drag and snap, working on an iPad in Safari. Deployed to GitHub Pages.
 2. **Real puzzle feel:** jigsaw-shaped pieces and the scrollable tray, in landscape and portrait.
 3. **Choosing:** image library with categories, picture chooser, piece-count chooser with aspect-ratio-aware grids.
-4. **Help and controls:** Bekijk foto, Hint, Opnieuw beginnen, ghost image, completion screen.
+4. **Help and controls:** Bekijk foto, Hint, Opnieuw beginnen, completion screen.
 5. **Safety:** auto-save and resume, blocking of accidental gestures.
 6. **App feel:** home-screen install, icons, offline support.
 7. **Tap to place** as an alternative to dragging.
@@ -162,6 +162,8 @@ All user-facing text is **Dutch**. Keep sentences short and concrete. Form of ad
 - **No separate start screen** (decided in step 5). The picture chooser is the first screen. When a puzzle is in progress, a large green **"Verder puzzelen"** button with a thumbnail sits at the top of it. Choosing a picture there is "Nieuwe puzzel". This saves a screen and a decision.
 - **"Stoppen" became "Terug naar plaatjes"**: it saves (progress is saved anyway) and goes back to the picture chooser, with no question. There is no separate "go back" button, to keep the number of buttons down.
 - The completion screen shows only **"Nog een puzzel"**. Without a start screen, "Terug naar begin" would do the same thing.
+- **No ghost image** on the board, for any piece count: it made the puzzle far too easy. "Bekijk foto" is the way to look at the picture.
+- The completion message is **"Goed gedaan!"** with the body text **"Tobi is trots op u"**. This is a personal message, so it uses "u" on purpose; the rest of the app keeps "je".
 - **Finished pictures** get a green **"Gedaan ✓"** ribbon and move to the back of their category, the most recently finished last. They can still be chosen again.
 - Progress and the list of finished pictures are kept in the iPad's browser storage (`localStorage`). Clearing Safari's website data erases them.
 - "Hint" prefers a piece that fits next to an already placed piece, then an edge piece. Tapping "Hint" again while that piece is still loose shows the same piece. When zoomed in, the board glides so the spot is in view.

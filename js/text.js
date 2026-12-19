@@ -24,6 +24,8 @@ window.TEXT = {
 
   // Finished
   done: 'Goed gedaan!',
+  // A personal message, so "u" here on purpose (the rest of the app uses "je").
+  doneText: 'Tobi is trots op u',
   nextPuzzle: 'Nog een puzzel',
 
   // Confirmation
