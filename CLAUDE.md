@@ -32,6 +32,7 @@ All user-facing text is **Dutch**. Keep sentences short and concrete. Form of ad
 ### 1. Start screen
 - If a puzzle is in progress: a large **"Verder puzzelen"** button showing a thumbnail of that puzzle, plus **"Nieuwe puzzel"**.
 - Otherwise: go straight to choosing a picture.
+- *Changed in step 5:* this is not a separate screen. "Verder puzzelen" sits at the top of the picture chooser (see Decisions).
 
 ### 2. Choose a picture
 - Images are grouped in categories (e.g. Natuur, Dieren, Bloemen, Nederland). The categories come from the image library manifest (see below).
@@ -158,7 +159,9 @@ All user-facing text is **Dutch**. Keep sentences short and concrete. Form of ad
 - Piece counts: **12, 24, 48, 100** for now; revisit after testing on the real iPad.
 - Categories: **Natuur** (`natuur`), **Dieren** (`dieren`), **Tekeningen** (`tekeningen`; was "Alledaagse dingen"). Photos and illustrations are both fine. About **10 images per category** for launch. The owner uploads the images; see `images/UPLOADEN.md`.
 - Sound: a soft click when a piece fits is **on**; nothing else.
-- Until auto-save exists (build step 5), "Stoppen" asks for confirmation, because the puzzle would be lost. Remove that question once progress is saved.
-- The picture chooser has no "Terug" button yet, because it is the first screen. It gets one when the start screen arrives (build step 5).
-- The completion screen shows only "Nog een puzzel" for now. "Terug naar begin" is added with the start screen (build step 5); until then both buttons would do the same thing.
+- **No separate start screen** (decided in step 5). The picture chooser is the first screen. When a puzzle is in progress, a large green **"Verder puzzelen"** button with a thumbnail sits at the top of it. Choosing a picture there is "Nieuwe puzzel". This saves a screen and a decision.
+- **"Stoppen" became "Terug naar plaatjes"**: it saves (progress is saved anyway) and goes back to the picture chooser, with no question. There is no separate "go back" button, to keep the number of buttons down.
+- The completion screen shows only **"Nog een puzzel"**. Without a start screen, "Terug naar begin" would do the same thing.
+- **Finished pictures** get a green **"Gedaan ✓"** ribbon and move to the back of their category, the most recently finished last. They can still be chosen again.
+- Progress and the list of finished pictures are kept in the iPad's browser storage (`localStorage`). Clearing Safari's website data erases them.
 - "Hint" prefers a piece that fits next to an already placed piece, then an edge piece. Tapping "Hint" again while that piece is still loose shows the same piece. When zoomed in, the board glides so the spot is in view.

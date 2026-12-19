@@ -10,7 +10,7 @@ Whatever is on the `main` branch is what Oma sees.
 
 ## Status
 
-**Steps 1 to 4 of the build order are done.** Choose a picture (by category)
+**Steps 1 to 5 of the build order are done.** Choose a picture (by category)
 and how many pieces, then puzzle. The loose pieces sit in a tray beside the board
 (iPad sideways) or below it (iPad upright). Swipe along the tray to scroll it,
 and drag a piece towards the board to pick it up. It clicks into place when
@@ -25,6 +25,10 @@ The buttons at the top also offer "Bekijk foto" (the whole picture), "Hint"
 (one piece and its spot light up), and "Opnieuw beginnen" (all pieces back in
 the tray, after a question). With 12 or 24 pieces a faint version of the
 picture shows on the board as a guide.
+
+Progress is saved after every piece. "Terug naar plaatjes" goes back to the
+pictures, where "Verder puzzelen" continues the puzzle. Finished pictures get a
+"Gedaan ✓" ribbon and move to the back of their category.
 
 ## Pictures
 
