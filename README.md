@@ -23,10 +23,11 @@ switched to on the picture list, never in the middle of a puzzle.
 
 ## Status
 
-**Steps 1 to 6 of the build order are done.** Choose a picture (by category)
+**Steps 1 to 7 of the build order are done.** Choose a picture (by category)
 and how many pieces, then puzzle. The loose pieces sit in a tray beside the board
 (iPad sideways) or below it (iPad upright). Swipe along the tray to scroll it,
-and drag a piece towards the board to pick it up. It clicks into place when
+and drag a piece towards the board to pick it up. Or tap a piece (it lights up)
+and then tap the spot on the board where it should go. It clicks into place when
 it's close enough.
 
 The tray stays the same modest size however many pieces there are, so the
