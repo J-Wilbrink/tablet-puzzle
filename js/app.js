@@ -74,6 +74,7 @@
   // ---------- Choose a picture ----------
 
   function showChooser() {
+    if (updateReady) { location.reload(); return; } // progress is saved
     Puzzle.stop();
     renderResume();
     renderCategories();
@@ -331,6 +332,40 @@
   // No drag-and-drop of pictures, and no text selection.
   document.addEventListener('dragstart', function (e) { e.preventDefault(); });
   document.addEventListener('selectstart', function (e) { e.preventDefault(); });
+
+  // ---------- Working offline, and updates ----------
+
+  // The service worker keeps the app and all pictures on the iPad.
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+
+  // A fresh start always loads the newest version. But an app on the home
+  // screen is often only paused, so when it comes back, check whether there
+  // is a newer version. If so, switch to it on the picture list, never in
+  // the middle of a puzzle.
+  var updateReady = false;
+
+  function versionOf(html) {
+    var m = html.match(/js\/app\.js\?v=(\d+)/);
+    return m ? m[1] : null;
+  }
+
+  function checkForUpdate() {
+    fetch('index.html', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (html) {
+        var newest = versionOf(html);
+        if (!newest || newest === versionOf(document.documentElement.innerHTML)) return;
+        updateReady = true;
+        if (!$('screen-choose').hidden) location.reload();
+      })
+      .catch(function () { /* no internet: keep going */ });
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') checkForUpdate();
+  });
 
   // ---------- Start ----------
 

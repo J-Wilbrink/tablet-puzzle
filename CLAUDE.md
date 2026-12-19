@@ -164,6 +164,8 @@ All user-facing text is **Dutch**. Keep sentences short and concrete. Form of ad
 - The completion screen shows only **"Nog een puzzel"**. Without a start screen, "Terug naar begin" would do the same thing.
 - **No ghost image** on the board, for any piece count: it made the puzzle far too easy. "Bekijk foto" is the way to look at the picture.
 - The completion message is **"Goed gedaan!"** with the body text **"Tobi is trots op u"**. This is a personal message, so it uses "u" on purpose; the rest of the app keeps "je".
+- **App icon:** a green jigsaw piece on cream (option A; drawn by `tools/make_icons.js`). The name under the icon is **"Puzzel"**, because "Puzzel voor Oma" gets cut off; the app's title stays "Puzzel voor Oma".
+- **Updates are automatic; no "Vernieuwen" button.** The page is fetched fresh whenever there is internet, and the service worker keeps everything for offline use. When the app comes back from the background, it checks for a new version and switches to it on the picture list, never mid-puzzle. New pictures in `library.json` are saved for offline use automatically.
 - **Finished pictures** get a green **"Gedaan ✓"** ribbon and move to the back of their category, the most recently finished last. They can still be chosen again.
 - Progress and the list of finished pictures are kept in the iPad's browser storage (`localStorage`). Clearing Safari's website data erases them.
 - "Hint" prefers a piece that fits next to an already placed piece, then an edge piece. Tapping "Hint" again while that piece is still loose shows the same piece. When zoomed in, the board glides so the spot is in view.
