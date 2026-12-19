@@ -1,8 +1,24 @@
-// All text the player sees, in one place.
-// Form of address is "je" until the owner decides between "u" and "je".
+// All text the player sees, in one place. Form of address: "je".
 window.TEXT = {
+  // Choosing
+  chooseTitle: 'Kies een plaatje',
+  piecesTitle: 'Hoeveel stukjes?',
+  pieces: function (n) { return n + ' stukjes'; },
+  back: 'Terug',
+
+  // Puzzling
   loading: 'Even geduld…',
-  loadError: 'De foto kon niet worden geladen.',
+  loadError: 'Het plaatje kon niet worden geladen.',
+  libraryError: 'De plaatjes konden niet worden geladen.',
+  stop: 'Stoppen',
+  // Until progress is saved automatically (build step 5):
+  stopConfirm: 'Wil je stoppen? Deze puzzel wordt nog niet bewaard.',
+
+  // Finished
   done: 'Goed gedaan!',
-  again: 'Nog een keer',
+  nextPuzzle: 'Nog een puzzel',
+
+  // Confirmation
+  yes: 'Ja',
+  no: 'Nee',
 };

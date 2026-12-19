@@ -20,7 +20,7 @@ You don't need to install anything. Everything happens on the GitHub website.
 1. On GitHub, open the `images` folder and then the right category:
    - `natuur`: Natuur
    - `dieren`: Dieren
-   - `dingen`: Alledaagse dingen
+   - `tekeningen`: Tekeningen
 2. Click **Add file → Upload files** and drag your pictures in.
 3. At the bottom, choose **"Create a new branch … and start a pull request"**,
    click **Propose changes**, and then **Create pull request**.

@@ -1,13 +1,9 @@
-// Puzzel voor Oma — step 2: jigsaw-shaped pieces and a scrollable tray.
-(function () {
+// Puzzel voor Oma — the puzzle itself: jigsaw pieces, tray, drag and snap.
+// The screens around it (choosing a picture etc.) live in app.js.
+window.Puzzle = (function () {
   'use strict';
 
-  var params = new URLSearchParams(location.search);
-  var requested = parseInt(params.get('stukjes'), 10); // for testing: ?stukjes=100
-
   var CONFIG = {
-    image: 'images/nederland/tulpenveld-molen.jpg',
-    pieceCount: requested >= 4 && requested <= 150 ? requested : 12,
     // A piece snaps when dropped within this fraction of a piece size from its spot.
     snapTolerance: 0.4,
     margin: 16, // space around everything, in CSS pixels
@@ -15,7 +11,7 @@
     tab: 0.25, // how far a tab sticks out, relative to the piece's shorter side
     // Tray: up to this many columns (landscape) or rows (portrait), as long
     // as the pieces stay at least this big compared with a one-column tray.
-    maxTrayLanes: 3,
+    maxTrayLanes: 8,
     trayKeepSize: 0.85,
     dragStart: 10, // pixels of movement before a drag starts
     holdToDrag: 300, // ms: holding a piece still this long lets it move any way
@@ -27,7 +23,7 @@
   var trayEl = document.getElementById('tray');
   var trayContent = document.getElementById('tray-content');
   var loadingEl = document.getElementById('loading');
-  var doneEl = document.getElementById('done');
+  var barEl = document.getElementById('puzzle-bar');
 
   var img = null;
   var cols = 0;
@@ -38,6 +34,8 @@
   var vEdges = []; // vEdges[r][c]: edge left of column c; +1 = tab points right
   var layout = null; // pixel sizes, recomputed on every resize
   var topZ = 10;
+  var active = false;
+  var onDone = null;
   var hitCtx = document.createElement('canvas').getContext('2d');
 
   // ---------- Grid ----------
@@ -138,7 +136,7 @@
     var style = getComputedStyle(play);
     var padL = parseFloat(style.paddingLeft) || 0;
     var padR = parseFloat(style.paddingRight) || 0;
-    var padT = parseFloat(style.paddingTop) || 0;
+    var padT = Math.max(parseFloat(style.paddingTop) || 0, barEl.getBoundingClientRect().bottom);
     var padB = parseFloat(style.paddingBottom) || 0;
     var m = CONFIG.margin;
     var g = CONFIG.gap;
@@ -160,7 +158,9 @@
 
     var lanes = 1;
     var w1 = widthFor(1);
-    for (var k = 2; k <= CONFIG.maxTrayLanes; k++) {
+    // More lanes means less scrolling, but stop once every piece fits.
+    var maxLanes = Math.min(CONFIG.maxTrayLanes, pieces.length);
+    for (var k = 2; k <= maxLanes; k++) {
       if (widthFor(k) >= CONFIG.trayKeepSize * w1) lanes = k;
     }
 
@@ -541,23 +541,9 @@
     setTimeout(function () { p.el.classList.remove('snapping'); }, 200);
 
     if (pieces.every(function (q) { return q.placed; })) {
-      setTimeout(showDone, 700);
+      setTimeout(function () { if (active && onDone) onDone(); }, 700);
     }
   }
-
-  // ---------- Completion ----------
-
-  function showDone() {
-    document.getElementById('done-title').textContent = T.done;
-    doneEl.hidden = false;
-  }
-
-  document.getElementById('again').textContent = T.again;
-  document.getElementById('again').addEventListener('click', function () {
-    doneEl.hidden = true;
-    makeEdges();
-    shuffle();
-  });
 
   // ---------- Sound: a soft, short click ----------
 
@@ -586,36 +572,33 @@
     osc.stop(now + 0.15);
   }
 
-  // ---------- Block unwanted iPad behaviour ----------
-
-  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (type) {
-    document.addEventListener(type, function (e) { e.preventDefault(); }, { passive: false });
-  });
-  // No scrolling, pinching or edge swipes on the page. Only the tray may
-  // scroll, and not while a piece is being dragged.
-  document.addEventListener('touchmove', function (e) {
-    if (drag || !trayEl.contains(e.target) || e.touches.length > 1) e.preventDefault();
-  }, { passive: false });
-  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  document.addEventListener('dblclick', function (e) { e.preventDefault(); });
-
   // ---------- Start ----------
 
   var resizeTimer = null;
   function onResize() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(function () {
-      if (!img || !pieces.length) return;
+      if (!active || !pieces.length) return;
       if (drag) { onResize(); return; } // try again after the drag
       applyLayout();
     }, 100);
   }
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onResize);
 
-  function start() {
+  // Start a puzzle: opts.image (address of the picture), opts.pieces (about
+  // how many pieces), opts.onDone (called when the last piece is placed).
+  function start(opts) {
+    stop();
+    active = true;
+    onDone = opts.onDone;
     loadingEl.textContent = T.loading;
-    img = new Image();
-    img.onload = function () {
-      var grid = bestGrid(CONFIG.pieceCount, img.naturalWidth / img.naturalHeight);
+    loadingEl.hidden = false;
+    var picture = new Image();
+    picture.onload = function () {
+      if (!active) return;
+      img = picture;
+      var grid = bestGrid(opts.pieces, img.naturalWidth / img.naturalHeight);
       cols = grid.cols;
       rows = grid.rows;
       loadingEl.hidden = true;
@@ -623,14 +606,36 @@
       createPieces();
       shuffle();
       applyLayout();
-      window.addEventListener('resize', onResize);
-      window.addEventListener('orientationchange', onResize);
     };
-    img.onerror = function () {
+    picture.onerror = function () {
       loadingEl.textContent = T.loadError;
     };
-    img.src = CONFIG.image;
+    picture.src = opts.image;
   }
 
-  start();
+  // Remove the puzzle from the screen.
+  function stop() {
+    active = false;
+    cancelPending();
+    drag = null;
+    pieces.forEach(function (p) { p.el.remove(); });
+    pieces = [];
+    trayOrder = [];
+    layout = null;
+  }
+
+  // Shuffle all pieces back into the tray (used by "Opnieuw beginnen" later).
+  function restart() {
+    if (!pieces.length) return;
+    makeEdges();
+    shuffle();
+  }
+
+  return {
+    start: start,
+    stop: stop,
+    restart: restart,
+    bestGrid: bestGrid,
+    isDragging: function () { return !!drag; },
+  };
 })();
