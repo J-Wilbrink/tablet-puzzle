@@ -10,20 +10,57 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <main id="play" aria-label="Puzzel">
-    <div id="board"></div>
-    <div id="tray"><div id="tray-content"></div></div>
-    <p id="loading" class="message">Even geduld…</p>
-  </main>
+  <!-- Step 1 of choosing: which picture -->
+  <section id="screen-choose" class="screen" hidden>
+    <header class="bar">
+      <h1 id="choose-title"></h1>
+    </header>
+    <nav id="categories" class="categories"></nav>
+    <div id="grid" class="grid scroll"></div>
+  </section>
+
+  <!-- Step 2 of choosing: how many pieces -->
+  <section id="screen-pieces" class="screen" hidden>
+    <header class="bar">
+      <button id="pieces-back" class="button" type="button"></button>
+      <h1 id="pieces-title"></h1>
+    </header>
+    <div id="piece-options" class="piece-options scroll"></div>
+  </section>
+
+  <!-- Puzzling -->
+  <section id="screen-puzzle" class="screen" hidden>
+    <main id="play" aria-label="Puzzel">
+      <div id="board"></div>
+      <div id="tray" class="scroll"><div id="tray-content"></div></div>
+      <p id="loading" class="message" hidden></p>
+    </main>
+    <header id="puzzle-bar" class="bar puzzle-bar">
+      <button id="stop" class="button" type="button"></button>
+    </header>
+  </section>
+
+  <p id="app-message" class="message" hidden></p>
 
   <div id="done" class="overlay" hidden>
     <div class="overlay-card">
       <h1 id="done-title"></h1>
-      <button id="again" class="big-button" type="button"></button>
+      <button id="done-next" class="button primary" type="button"></button>
+    </div>
+  </div>
+
+  <div id="confirm" class="overlay" hidden>
+    <div class="overlay-card">
+      <p id="confirm-text" class="confirm-text"></p>
+      <div class="confirm-buttons">
+        <button id="confirm-yes" class="button primary" type="button"></button>
+        <button id="confirm-no" class="button" type="button"></button>
+      </div>
     </div>
   </div>
 
   <script src="js/text.js"></script>
   <script src="js/puzzle.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

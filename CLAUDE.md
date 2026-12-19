@@ -107,7 +107,7 @@ All user-facing text is **Dutch**. Keep sentences short and concrete. Form of ad
   - Only images we are allowed to use, such as Unsplash, Pexels or Pixabay licenses, public domain, or the family's own *non-personal* photos. Always fill in `source` and `license`.
   - **Never** add personal or family photos. This repository and the GitHub Pages site are public.
   - **Style: illustrated / cartoon-like pictures** rather than photos (owner's choice).
-  - **The family supplies the images.** Claude does not draw or generate them (the tulip-field picture from step 1 is only a placeholder).
+  - **The family supplies the images.** Claude does not draw or generate them.
   - Prefer cheerful, clear, colourful images with distinct areas. Large areas of plain sky or water are very hard to puzzle.
   - Main image: longest side about 2400 px, JPEG, about 80% quality. Thumbnail: longest side about 400 px.
 - Provide a simple, documented way to add images, e.g. a script that generates the thumbnails and updates `library.json`. Explain how to use it in `README.md` in plain language.
@@ -157,3 +157,5 @@ All user-facing text is **Dutch**. Keep sentences short and concrete. Form of ad
 - Piece counts: **12, 24, 48, 100** for now; revisit after testing on the real iPad.
 - Starting categories: **Natuur** (`natuur`), **Dieren** (`dieren`), **Alledaagse dingen** (`dingen`). Illustrated / cartoon style (not moving pictures). About **10 images per category** for launch. The owner uploads the images; see `images/UPLOADEN.md`.
 - Sound: a soft click when a piece fits is **on**; nothing else.
+- Until auto-save exists (build step 5), "Stoppen" asks for confirmation, because the puzzle would be lost. Remove that question once progress is saved.
+- The picture chooser has no "Terug" button yet, because it is the first screen. It gets one when the start screen arrives (build step 5).
