@@ -10,8 +10,14 @@ Whatever is on the `main` branch is what Oma sees.
 
 ## Status
 
-**Step 1 of the build order is done:** one fixed picture, 12 square pieces,
-drag a piece onto the board and it clicks into place when it's close enough.
+**Steps 1 and 2 of the build order are done:** one fixed picture, cut into 12
+classic jigsaw pieces. The loose pieces sit in a tray beside the board (iPad
+sideways) or below it (iPad upright). Swipe along the tray to scroll it. Drag a
+piece towards the board to pick it up. It clicks into place when it's close
+enough.
+
+For testing a bigger puzzle, add `?stukjes=48` (or another number up to 150) to
+the web address.
 
 ## The picture
 
