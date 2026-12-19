@@ -159,3 +159,5 @@ All user-facing text is **Dutch**. Keep sentences short and concrete. Form of ad
 - Sound: a soft click when a piece fits is **on**; nothing else.
 - Until auto-save exists (build step 5), "Stoppen" asks for confirmation, because the puzzle would be lost. Remove that question once progress is saved.
 - The picture chooser has no "Terug" button yet, because it is the first screen. It gets one when the start screen arrives (build step 5).
+- The completion screen shows only "Nog een puzzel" for now. "Terug naar begin" is added with the start screen (build step 5); until then both buttons would do the same thing.
+- "Hint" prefers a piece that fits next to an already placed piece, then an edge piece. Tapping "Hint" again while that piece is still loose shows the same piece. When zoomed in, the board glides so the spot is in view.

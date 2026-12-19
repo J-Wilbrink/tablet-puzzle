@@ -31,15 +31,28 @@
   <!-- Puzzling -->
   <section id="screen-puzzle" class="screen" hidden>
     <main id="play" aria-label="Puzzel">
-      <div id="view"><div id="layer"><div id="board"></div></div></div>
+      <div id="view"><div id="layer"><div id="board"><img id="ghost" alt="" draggable="false" hidden></div></div></div>
       <div id="tray" class="scroll"><div id="tray-content"></div></div>
       <p id="loading" class="message" hidden></p>
     </main>
     <header id="puzzle-bar" class="bar puzzle-bar">
-      <button id="zoom-out" class="button zoom" type="button"></button>
-      <button id="zoom-in" class="button zoom" type="button"></button>
-      <button id="stop" class="button stop" type="button"></button>
+      <div class="bar-group">
+        <button id="zoom-out" class="button" type="button"></button>
+        <button id="zoom-in" class="button" type="button"></button>
+      </div>
+      <div class="bar-group">
+        <button id="photo-button" class="button" type="button" aria-pressed="false"></button>
+        <button id="hint" class="button" type="button"></button>
+        <button id="restart" class="button" type="button"></button>
+        <button id="stop" class="button" type="button"></button>
+      </div>
     </header>
+
+    <!-- "Bekijk foto": the whole picture over the board -->
+    <div id="photo" class="overlay photo" hidden>
+      <img id="photo-image" alt="" draggable="false">
+      <button id="photo-close" class="button primary" type="button"></button>
+    </div>
   </section>
 
   <p id="app-message" class="message" hidden></p>
@@ -47,6 +60,7 @@
   <div id="done" class="overlay" hidden>
     <div class="overlay-card">
       <h1 id="done-title"></h1>
+      <img id="done-image" class="done-image" alt="" draggable="false">
       <button id="done-next" class="button primary" type="button"></button>
     </div>
   </div>

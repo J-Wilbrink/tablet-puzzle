@@ -6,6 +6,8 @@
   // The piece counts on offer. The grid adapts to each picture's shape, so the
   // real number of pieces can differ a little (for example 12 x 8 = 96).
   var PIECE_OPTIONS = [12, 24, 48, 100];
+  // Up to this many pieces, a faint version of the picture shows on the board.
+  var GHOST_UP_TO = 24;
 
   var T = window.TEXT;
   var $ = function (id) { return document.getElementById(id); };
@@ -135,8 +137,15 @@
   // ---------- Puzzle ----------
 
   function startPuzzle(n) {
+    closePhoto();
     show('screen-puzzle');
-    Puzzle.start({ image: chosenImage.file, pieces: n, onDone: showDone, onZoom: updateZoomButtons });
+    Puzzle.start({
+      image: chosenImage.file,
+      pieces: n,
+      ghost: n <= GHOST_UP_TO,
+      onDone: showDone,
+      onZoom: updateZoomButtons,
+    });
   }
 
   function updateZoomButtons(state) {
@@ -147,7 +156,41 @@
   $('zoom-in').addEventListener('click', function () { Puzzle.zoomIn(); });
   $('zoom-out').addEventListener('click', function () { Puzzle.zoomOut(); });
 
+  // "Bekijk foto": the whole picture over the board, below the buttons.
+  function openPhoto() {
+    $('photo-image').src = chosenImage.file;
+    $('photo').style.top = $('puzzle-bar').getBoundingClientRect().bottom + 'px';
+    $('photo').hidden = false;
+    $('photo-button').setAttribute('aria-pressed', 'true');
+  }
+
+  function closePhoto() {
+    $('photo').hidden = true;
+    $('photo-button').setAttribute('aria-pressed', 'false');
+  }
+
+  $('photo-button').addEventListener('click', function () {
+    if ($('photo').hidden) openPhoto();
+    else closePhoto();
+  });
+  // Tapping anywhere on the photo closes it too.
+  $('photo').addEventListener('click', closePhoto);
+
+  // The other buttons close the photo first.
+  ['zoom-in', 'zoom-out', 'hint', 'restart', 'stop'].forEach(function (id) {
+    $(id).addEventListener('click', closePhoto, true);
+  });
+
+  $('hint').addEventListener('click', function () { Puzzle.hint(); });
+
+  $('restart').addEventListener('click', function () {
+    confirmDialog(T.restartConfirm, function () { Puzzle.restart(); });
+  });
+
+  // Finished: the whole picture, large, with a gentle message.
   function showDone() {
+    closePhoto();
+    $('done-image').src = chosenImage.file;
     $('done').hidden = false;
   }
 
@@ -207,6 +250,10 @@
     $('stop').textContent = T.stop;
     $('zoom-in').textContent = T.zoomIn;
     $('zoom-out').textContent = T.zoomOut;
+    $('photo-button').textContent = T.photo;
+    $('photo-close').textContent = T.close;
+    $('hint').textContent = T.hint;
+    $('restart').textContent = T.restart;
     $('done-title').textContent = T.done;
     $('done-next').textContent = T.nextPuzzle;
     $('confirm-yes').textContent = T.yes;

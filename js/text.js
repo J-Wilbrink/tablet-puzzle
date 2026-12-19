@@ -13,6 +13,11 @@ window.TEXT = {
   stop: 'Stoppen',
   zoomIn: '+ Groter',
   zoomOut: '− Kleiner',
+  photo: 'Bekijk foto',
+  close: 'Sluiten',
+  hint: 'Hint',
+  restart: 'Opnieuw beginnen',
+  restartConfirm: 'Weet je zeker dat je opnieuw wilt beginnen?',
   // Until progress is saved automatically (build step 5):
   stopConfirm: 'Wil je stoppen? Deze puzzel wordt nog niet bewaard.',
 
