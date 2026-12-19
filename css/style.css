@@ -47,26 +47,55 @@ body {
   box-shadow: inset 0 0 0 3px rgba(80, 60, 30, 0.35);
 }
 
+/* The tray holding loose pieces. It scrolls with a normal swipe. */
+#tray {
+  position: absolute;
+  background: rgba(120, 95, 60, 0.12);
+  border-radius: 14px;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+#tray::-webkit-scrollbar {
+  display: none;
+}
+
+#tray.vertical {
+  overflow-x: hidden;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+
+#tray.horizontal {
+  overflow-x: auto;
+  overflow-y: hidden;
+  touch-action: pan-x;
+}
+
+#tray-content {
+  position: relative;
+}
+
+/* Pieces are canvases with transparent corners around the jigsaw shape. */
 .piece {
   position: absolute;
   left: 0;
   top: 0;
   touch-action: none;
-  cursor: grab;
-  border-radius: 2px;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 3px 8px rgba(0, 0, 0, 0.3);
   will-change: transform;
 }
 
-.piece.dragging {
-  cursor: grabbing;
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 12px 24px rgba(0, 0, 0, 0.35);
+#tray.vertical .piece {
+  touch-action: pan-y;
 }
 
-.piece.placed {
-  cursor: default;
-  border-radius: 0;
-  box-shadow: none;
+#tray.horizontal .piece {
+  touch-action: pan-x;
+}
+
+.piece.dragging {
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.35));
 }
 
 .piece.snapping {
@@ -79,9 +108,9 @@ body {
 }
 
 @keyframes fit-glow {
-  0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
-  30% { box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.95); }
-  100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+  0% { filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0)); }
+  30% { filter: drop-shadow(0 0 6px rgba(255, 255, 255, 1)); }
+  100% { filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0)); }
 }
 
 .message {
