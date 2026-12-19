@@ -8,9 +8,22 @@ The app runs from GitHub Pages: https://j-wilbrink.github.io/tablet-puzzle/
 
 Whatever is on the `main` branch is what Oma sees.
 
+### Putting it on the iPad's home screen
+
+1. Open the address above in **Safari** on the iPad, with internet.
+2. Tap the **share button** (the square with an arrow pointing up).
+3. Choose **"Zet op beginscherm"** and tap **"Voeg toe"**.
+4. A green puzzle-piece icon called **"Puzzel"** appears on the home screen.
+   From now on, open the app with that icon.
+
+After that first visit, the app and all pictures are kept on the iPad, so it
+also works without internet. Updates and new pictures arrive by themselves
+whenever the iPad has internet; there is nothing to tap. A new version is
+switched to on the picture list, never in the middle of a puzzle.
+
 ## Status
 
-**Steps 1 to 5 of the build order are done.** Choose a picture (by category)
+**Steps 1 to 6 of the build order are done.** Choose a picture (by category)
 and how many pieces, then puzzle. The loose pieces sit in a tray beside the board
 (iPad sideways) or below it (iPad upright). Swipe along the tray to scroll it,
 and drag a piece towards the board to pick it up. It clicks into place when
@@ -44,3 +57,6 @@ right folder, then let `tools/add_images.py` process them.
 - `js/puzzle.js`: the puzzle itself
 - `images/`: the pictures, plus `library.json` listing them
 - `tools/add_images.py`: prepares new pictures and adds them to the list
+- `manifest.webmanifest`, `icons/`: the app's name and icon on the home screen
+- `sw.js`: keeps the app and pictures on the iPad so it works offline
+- `tools/make_icons.js`: draws the icon files (only needed if the icon changes)
