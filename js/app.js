@@ -6,8 +6,6 @@
   // The piece counts on offer. The grid adapts to each picture's shape, so the
   // real number of pieces can differ a little (for example 12 x 8 = 96).
   var PIECE_OPTIONS = [12, 24, 48, 100];
-  // Up to this many pieces, a faint version of the picture shows on the board.
-  var GHOST_UP_TO = 24;
 
   var T = window.TEXT;
   var $ = function (id) { return document.getElementById(id); };
@@ -233,7 +231,6 @@
       image: chosenImage.file,
       pieces: n,
       saved: saved,
-      ghost: n <= GHOST_UP_TO,
       onDone: showDone,
       onZoom: updateZoomButtons,
       onChange: saveProgress,
@@ -350,6 +347,7 @@
     $('hint').textContent = T.hint;
     $('restart').textContent = T.restart;
     $('done-title').textContent = T.done;
+    $('done-text').textContent = T.doneText;
     $('done-next').textContent = T.nextPuzzle;
     $('confirm-yes').textContent = T.yes;
     $('confirm-no').textContent = T.no;

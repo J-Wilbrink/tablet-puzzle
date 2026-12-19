@@ -9,7 +9,7 @@
   <title>Puzzel voor Oma</title>
   <!-- The ?v= number makes the iPad fetch fresh files after a change.
        Raise it (in all four places) whenever a .css or .js file changes. -->
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=7">
 </head>
 <body>
   <!-- Step 1 of choosing: which picture -->
@@ -37,7 +37,7 @@
   <!-- Puzzling -->
   <section id="screen-puzzle" class="screen" hidden>
     <main id="play" aria-label="Puzzel">
-      <div id="view"><div id="layer"><div id="board"><img id="ghost" alt="" draggable="false" hidden></div></div></div>
+      <div id="view"><div id="layer"><div id="board"></div></div></div>
       <div id="tray" class="scroll"><div id="tray-content"></div></div>
       <p id="loading" class="message" hidden></p>
     </main>
@@ -66,6 +66,7 @@
   <div id="done" class="overlay" hidden>
     <div class="overlay-card">
       <h1 id="done-title"></h1>
+      <p id="done-text" class="done-text"></p>
       <img id="done-image" class="done-image" alt="" draggable="false">
       <button id="done-next" class="button primary" type="button"></button>
     </div>
@@ -81,8 +82,8 @@
     </div>
   </div>
 
-  <script src="js/text.js?v=6"></script>
-  <script src="js/puzzle.js?v=6"></script>
-  <script src="js/app.js?v=6"></script>
+  <script src="js/text.js?v=7"></script>
+  <script src="js/puzzle.js?v=7"></script>
+  <script src="js/app.js?v=7"></script>
 </body>
 </html>

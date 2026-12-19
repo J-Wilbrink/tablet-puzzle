@@ -38,7 +38,6 @@ window.Puzzle = (function () {
   var trayContent = document.getElementById('tray-content');
   var loadingEl = document.getElementById('loading');
   var barEl = document.getElementById('puzzle-bar');
-  var ghostEl = document.getElementById('ghost');
 
   var img = null;
   var cols = 0;
@@ -874,16 +873,12 @@ window.Puzzle = (function () {
   // Start a puzzle: opts.image (address of the picture), opts.pieces (about
   // how many pieces), opts.onDone (called when the last piece is placed),
   // opts.onZoom (called with { canZoomIn, canZoomOut } when that may change),
-  // opts.ghost (true: a faint version of the picture on the board as a guide),
   // opts.saved (a getState() result to continue from), opts.onChange (called
   // with getState() whenever a piece is put down, to save it).
   function start(opts) {
     stop();
     active = true;
     onChange = opts.onChange;
-    ghostEl.hidden = !opts.ghost;
-    if (opts.ghost) ghostEl.src = opts.image;
-    else ghostEl.removeAttribute('src');
     onDone = opts.onDone;
     onZoom = opts.onZoom;
     loadingEl.textContent = T.loading;

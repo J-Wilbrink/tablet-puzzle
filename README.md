@@ -23,8 +23,7 @@ board with one finger to move around.
 
 The buttons at the top also offer "Bekijk foto" (the whole picture), "Hint"
 (one piece and its spot light up), and "Opnieuw beginnen" (all pieces back in
-the tray, after a question). With 12 or 24 pieces a faint version of the
-picture shows on the board as a guide.
+the tray, after a question).
 
 Progress is saved after every piece. "Terug naar plaatjes" goes back to the
 pictures, where "Verder puzzelen" continues the puzzle. Finished pictures get a
